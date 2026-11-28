@@ -56,3 +56,20 @@ export function sumarUnMes(fecha) {
   const dia = Math.min(d, ultimoDia);
   return `${anioSig}-${String(mesSig).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
 }
+
+/**
+ * "AAAA-MM-DD HH:MM:SS" de la Ciudad de México → Date.
+ * Desde octubre de 2022 la Ciudad de México no cambia de horario: siempre UTC−6.
+ * @param {string} texto
+ * @returns {Date}
+ */
+export function desdeMx(texto) {
+  const d = new Date(`${String(texto).replace(" ", "T")}-06:00`);
+  if (Number.isNaN(d.getTime())) throw new TypeError("Fecha inválida");
+  return d;
+}
+
+/** `ahoraMx` de una fecha más `minutos`. */
+export function sumarMinutosMx(fecha, minutos) {
+  return ahoraMx(new Date(fecha.getTime() + minutos * 60000));
+}
