@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Sin ícono de pestaña hasta tener el logo autorizado (evita que el navegador muestre uno ajeno) -->
   <link rel="icon" href="data:,">
-  <title>Mi carrito | LooArt</title>
+  <title>Mi cotización | LooArt</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,7 +32,7 @@
       </a>
       <a class="nav__enlace" href="cotizacion.html" aria-current="page">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.1a1 1 0 0 0 1 .9h8.8a1 1 0 0 0 1-.8L20 8H6.1M9.5 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM17 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
-        Mi carrito
+        Mi cotización
         <span class="nav__conteo" id="conteo" aria-label="productos">0</span>
       </a>
     </nav>
@@ -43,7 +43,7 @@
 
     <!-- Cotización vacía -->
     <section class="aviso" id="vacia" hidden>
-      <h1>Tu carrito está vacío</h1>
+      <h1>Tu cotización está vacía</h1>
       <p>Elige un producto del catálogo, personalízalo y aparecerá aquí.</p>
       <a class="btn" href="index.html">Ver el catálogo</a>
     </section>
@@ -55,7 +55,7 @@
       </div>
       <div class="progreso" aria-hidden="true"><span class="completo"></span><span class="completo"></span><span></span></div>
 
-      <h1>Mi carrito</h1>
+      <h1>Mi cotización</h1>
 
       <p class="demo" id="aviso-demo" hidden>Los precios son de ejemplo para esta demostración.</p>
       <p class="estado" id="estado" role="status" tabindex="-1" hidden></p>
@@ -63,7 +63,7 @@
       <div class="disposicion">
 
         <section aria-labelledby="titulo-productos">
-          <h2 class="solo-lectores" id="titulo-productos">Productos de tu carrito</h2>
+          <h2 class="solo-lectores" id="titulo-productos">Productos de tu cotización</h2>
           <ul class="items" id="items"></ul>
         </section>
 
@@ -117,10 +117,10 @@
 
   </main>
 
-  <script src="js/data/productos.js"></script>
-  <script src="js/almacen-catalogo.js"></script>
+  <script src="js/mapeo-api.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/precios.js"></script>
-  <script src="js/carrito.js"></script>
+  <script src="js/borrador-cotizacion.js"></script>
   <script src="js/cotizaciones.js"></script>
   <script src="js/vista-previa.js"></script>
   <script src="js/cotizacion.js"></script>

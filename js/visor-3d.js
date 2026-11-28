@@ -293,8 +293,14 @@ window.LooArt.visor3d = (function () {
     var d = vp.normalizarDiseno(e.diseno);
     var arteUrl = vp.urlImagenSegura(e.arte);
     var def = vp.patronDe(e.tematica);
-    /* Posición libre: en termos y tazas lo horizontal es el ángulo alrededor del cuerpo */
-    var centroX = envuelve ? W * (0.5 + d.angulo / 360) : W * (0.5 + (d.modo === "centro" ? (d.posX - 0.5) * 0.6 : 0));
+    /*
+     * Posición libre. En termos y tazas el lienzo es la vuelta completa del cuerpo:
+     * la posición horizontal (posX 0–1) mueve el diseño de -90° a +90° alrededor
+     * del frente, y se suma al ángulo guardado por versiones anteriores.
+     */
+    var centroX = envuelve
+      ? W * (0.5 + d.angulo / 360 + (d.modo === "centro" ? (d.posX - 0.5) * 0.5 : 0))
+      : W * (0.5 + (d.modo === "centro" ? (d.posX - 0.5) * 0.6 : 0));
     var desY = (d.posY - 0.5) * H * 0.6;
 
     var esperas = [];

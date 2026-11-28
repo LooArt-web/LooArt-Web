@@ -199,7 +199,7 @@
 
   /* Qué es cada dato y qué se puede hacer con él */
   var DATOS = {
-    "looart.cotizacion": { nombre: "Cotización en curso (carrito)", accion: "Vaciar", confirmar: "¿Vaciar la cotización en curso de este navegador?" },
+    "looart.cotizacion": { nombre: "Cotización en curso", accion: "Vaciar", confirmar: "¿Vaciar la cotización en curso de este navegador?" },
     "looart.cotizaciones": { nombre: "Cotizaciones generadas", accion: "Borrar", confirmar: "¿Borrar TODAS las cotizaciones guardadas en este navegador? No se puede deshacer." },
     "looart.cliente": { nombre: "Datos del cliente recordados", accion: "Borrar", confirmar: "¿Borrar los datos de contacto recordados del cliente?" },
     "looart.catalogo": { nombre: "Cambios al catálogo y temáticas", accion: "Restaurar ejemplo", confirmar: "¿Descartar los cambios al catálogo y volver a los productos de ejemplo?" },
@@ -317,7 +317,7 @@
   });
 
   $("borrar-todo").addEventListener("click", function () {
-    if (!window.confirm("¿Borrar todos los datos del sitio en este navegador? Se eliminan carrito, cotizaciones, datos de cliente y cambios al catálogo. Los usuarios del panel se conservan. No se puede deshacer.")) return;
+    if (!window.confirm("¿Borrar todos los datos del sitio en este navegador? Se eliminan la cotización en curso, las cotizaciones, datos de cliente y cambios al catálogo. Los usuarios del panel se conservan. No se puede deshacer.")) return;
     clavesSitio().forEach(function (c) {
       if (DATOS[c.clave] && DATOS[c.clave].protegido) return;
       try { localStorage.removeItem(c.clave); } catch (e) { /* sin acceso */ }
@@ -348,7 +348,7 @@
     var r = [];
     var protocolo = window.location.protocol;
     r.push(protocolo === "file:"
-      ? ["revisar", "Forma de abrir el sitio", "Abierto como archivo. Usa un servidor local (Live Server o python -m http.server) para que el carrito pase entre páginas."]
+      ? ["revisar", "Forma de abrir el sitio", "Abierto como archivo. Usa un servidor local (Live Server o python -m http.server) para que la cotización en curso pase entre páginas."]
       : ["ok", "Forma de abrir el sitio", "Servido por " + protocolo.replace(":", "") + " desde " + window.location.host + "."]);
 
     r.push(window.crypto && window.crypto.subtle

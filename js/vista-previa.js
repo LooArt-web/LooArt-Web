@@ -102,7 +102,7 @@ window.LooArt.vistaPrevia = (function () {
     return lugar + " (" + Math.round(d.posX * 100) + " % horizontal, " + Math.round(d.posY * 100) + " % vertical)";
   }
 
-  /* Texto para el carrito, el folio, WhatsApp y el admin */
+  /* Texto para la cotización, el folio, WhatsApp y el admin */
   function describirDiseno(d) {
     d = normalizarDiseno(d);
     var lado = d.cara === "reverso" ? " — en el reverso (espalda)" : d.cara === "ambos" ? " — en frente y reverso" : "";

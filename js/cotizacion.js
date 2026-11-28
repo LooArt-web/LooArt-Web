@@ -1,14 +1,14 @@
 /* Vista 3: Mi cotización y datos del cliente */
-(function () {
+window.LooArt.alCargarCatalogo(function () {
   var datos = window.LooArt;
-  var carrito = datos.carrito;
+  var borrador = datos.borrador;
   var precios = datos.precios;
   var cotizaciones = datos.cotizaciones;
   var config = datos.config;
 
   var LIBRE = "Otra (libre)";
 
-  var items = carrito.leer();
+  var items = borrador.leer();
   var quitado = null; /* { item, indice } para poder deshacer */
 
   function $(id) { return document.getElementById(id); }
@@ -26,7 +26,12 @@
     return datos.productos.filter(function (p) { return p.id === id; })[0];
   }
 
-  function guardarCarrito() { carrito.guardar(items); }
+  /* Precio, mayoreo y mínimo de la presentación elegida (cada una puede tener los suyos) */
+  function productoDelItem(it) {
+    return datos.mapeo.productoParaPresentacion(productoDe(it.id), it.presentacion);
+  }
+
+  function guardarBorrador() { borrador.guardar(items); }
 
   /* ---------- Mensaje de estado (quitar / deshacer) ---------- */
   function mostrarEstado(texto, alDeshacer) {
@@ -43,17 +48,22 @@
     }
   }
 
-  /* Productos que ya no existen en el catálogo se quitan con aviso */
-  var noDisponibles = items.filter(function (i) { return !productoDe(i.id); });
+  /* Productos (o presentaciones) que ya no existen en el catálogo se quitan con aviso */
+  function disponible(i) {
+    var p = productoDe(i.id);
+    if (!p || p.visible === false) return false;
+    return !p.presentaciones.length || p.presentaciones.indexOf(i.presentacion) !== -1;
+  }
+  var noDisponibles = items.filter(function (i) { return !disponible(i); });
   if (noDisponibles.length) {
-    items = items.filter(function (i) { return productoDe(i.id); });
-    guardarCarrito();
+    items = items.filter(disponible);
+    guardarBorrador();
   }
 
   /* ---------- Totales ---------- */
   function actualizarTotales() {
     var suma = 0;
-    items.forEach(function (it) { suma += precios.subtotal(productoDe(it.id), it.cantidad); });
+    items.forEach(function (it) { suma += precios.subtotal(productoDelItem(it), it.cantidad); });
     suma = Math.round(suma * 100) / 100;
     $("subtotal").textContent = precios.formato(suma);
     $("total").textContent = precios.formato(suma);
@@ -63,7 +73,7 @@
 
   /* ---------- Una línea de la lista ---------- */
   function crearItem(item) {
-    var producto = productoDe(item.id);
+    var producto = productoDelItem(item);
     var li = crear("li", "item");
 
     /* Miniatura con el color, la imagen y cómo se colocó */
@@ -167,7 +177,7 @@
         sugerencia.hidden = true;
       }
       actualizarTotales();
-      if (!sinGuardar) guardarCarrito();
+      if (!sinGuardar) guardarBorrador();
     }
 
     function limpiarError() {
@@ -207,9 +217,9 @@
       var indice = items.indexOf(item);
       quitado = { item: item, indice: indice };
       items.splice(indice, 1);
-      guardarCarrito();
+      guardarBorrador();
       pintar();
-      mostrarEstado("Quitamos " + producto.nombre + " de tu carrito.", deshacer);
+      mostrarEstado("Quitamos " + producto.nombre + " de tu cotización.", deshacer);
       $("estado").focus();
     });
 
@@ -222,7 +232,7 @@
     items.splice(quitado.indice, 0, quitado.item);
     var indice = quitado.indice;
     quitado = null;
-    guardarCarrito();
+    guardarBorrador();
     mostrarEstado("");
     pintar();
     var restaurado = $("items").children[indice];
@@ -250,7 +260,7 @@
   $("aviso-demo").hidden = !config.preciosDeEjemplo;
   pintar();
   if (noDisponibles.length) {
-    mostrarEstado("Quitamos de tu carrito " +
+    mostrarEstado("Quitamos de tu cotización " +
       noDisponibles.map(function (i) { return i.nombre; }).join(", ") +
       " porque ya no está disponible.");
     $("vista").hidden = false;
@@ -363,41 +373,61 @@
       return;
     }
 
-    var ahora = new Date();
-    var total = 0;
-    var lineas = items.map(function (it) {
-      var p = productoDe(it.id);
-      var sub = precios.subtotal(p, it.cantidad);
-      total += sub;
-      return Object.assign({}, it, {
-        precioUnitario: precios.unitario(p, it.cantidad),
-        mayoreo: precios.aplicaMayoreo(p, it.cantidad),
-        subtotal: sub
-      });
-    });
-    total = Math.round(total * 100) / 100;
-
-    var cotizacion = {
-      folio: cotizaciones.generarFolio(ahora),
-      estado: "nueva",
-      emision: ahora.toISOString(),
-      vence: cotizaciones.sumarMeses(ahora, config.vigenciaMeses).toISOString(),
-      moneda: "MXN",
-      cliente: resultado.cliente,
-      items: lineas,
-      subtotal: total,
-      total: total,
-      preciosDeEjemplo: !!config.preciosDeEjemplo
-    };
-
-    var guardado = cotizaciones.guardar(cotizacion);
-    if (!guardado.ok) {
-      mostrarError("guardar", "No pudimos guardar tu cotización en este navegador. Quita las imágenes de referencia e inténtalo de nuevo.");
-      return;
-    }
-
-    cotizaciones.guardarCliente(resultado.cliente);
-    carrito.guardar([]);
-    window.location.href = "folio.html?folio=" + encodeURIComponent(cotizacion.folio);
+    enviar(resultado.cliente);
   });
-})();
+
+  /*
+   * Emite la cotización en el servidor: él calcula precios, folio y total
+   * (RN-014). Aquí solo se mandan las elecciones y las imágenes de referencia.
+   */
+  function enviar(cliente) {
+    var M = datos.mapeo;
+    var boton = document.querySelector('#formulario button[type="submit"]');
+    var forma = new FormData();
+    var renglones = items.map(function (it, i) {
+      if (it.imagen && it.imagen.data) {
+        var archivo = M.dataUrlABytes(it.imagen.data);
+        if (archivo) forma.append("imagen_" + i, new Blob([archivo.bytes], { type: archivo.tipo }), it.imagen.nombre || "referencia");
+      }
+      return M.renglonParaApi(it, productoDe(it.id), datos.idsTematica);
+    });
+    forma.append("datos", JSON.stringify({ cliente: cliente, renglones: renglones }));
+
+    boton.disabled = true;
+    var textoBoton = boton.textContent;
+    boton.textContent = "Generando tu cotización…";
+
+    /* Primero se despierta el servidor (lectura que sí se reintenta); el POST va una sola vez */
+    datos.api.despertar().then(function () {
+      return datos.api.pedir("/cotizaciones", { method: "POST", body: forma });
+    }).then(function (c) {
+      /* En este navegador solo se guarda lo necesario para "Mis cotizaciones" y volver al folio */
+      cotizaciones.guardar({
+        folio: c.folio,
+        token: c.token,
+        estado: "nueva",
+        emision: c.fechaEmision.replace(" ", "T"),
+        vence: c.fechaVencimiento + "T12:00:00",
+        moneda: "MXN",
+        items: items.map(function (it) { return { nombre: productoDe(it.id).nombre, cantidad: it.cantidad }; }),
+        subtotal: Number(c.subtotal),
+        total: Number(c.total),
+        preciosDeEjemplo: !!config.preciosDeEjemplo
+      });
+      cotizaciones.guardarCliente(cliente);
+      borrador.guardar([]);
+      window.location.href = "folio.html?t=" + encodeURIComponent(c.token);
+    }, function (error) {
+      boton.disabled = false;
+      boton.textContent = textoBoton;
+      var mensajes = {
+        DATOS_INVALIDOS: "Revisa tus datos y los productos de tu cotización e inténtalo de nuevo.",
+        ARCHIVO_NO_PERMITIDO: "Una de tus imágenes de referencia no es JPG, PNG o WebP. Cámbiala e inténtalo de nuevo.",
+        SERVIDOR_DESPERTANDO: "Se interrumpió la conexión con LooArt. Antes de volver a intentarlo, revisa en Mis cotizaciones si tu folio ya se generó."
+      };
+      mostrarError("guardar", mensajes[error.codigo] || error.message);
+      $("error-guardar").scrollIntoView({ block: "center" });
+    });
+  }
+
+});

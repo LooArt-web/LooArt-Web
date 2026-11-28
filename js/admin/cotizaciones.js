@@ -57,7 +57,7 @@
 
   /* ---------- Datos y filtros ---------- */
   function todas() {
-    return cot.leer().sort(function (a, b) { return new Date(b.emision) - new Date(a.emision); });
+    return cot.leerLocales().sort(function (a, b) { return new Date(b.emision) - new Date(a.emision); });
   }
 
   function coincide(c, ignorarEstado) {

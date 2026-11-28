@@ -34,7 +34,7 @@
   function piezas(n) { return n === 1 ? "1 pieza" : n + " piezas"; }
 
   var ahora = Date.now();
-  var todas = cot.leer();
+  var todas = cot.leerLocales();
 
   function entre(c, desde, hasta) {
     var t = new Date(c.emision).getTime();

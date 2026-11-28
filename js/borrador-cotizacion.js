@@ -1,12 +1,14 @@
 /*
- * Carrito de cotización.
+ * Borrador de la cotización en curso.
  * Guarda los productos elegidos en el navegador (localStorage) para que la
  * cotización no se pierda al cambiar de vista. No requiere cuenta.
+ * No es una compra: al terminar se emite una cotización en el
+ * servidor (POST /api/cotizaciones); aquí no hay pagos.
  * Cada elemento tendrá la forma: { id, cantidad, ...características }.
  */
 window.LooArt = window.LooArt || {};
 
-window.LooArt.carrito = (function () {
+window.LooArt.borrador = (function () {
   var CLAVE = "looart.cotizacion";
 
   function leer() {

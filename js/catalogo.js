@@ -1,5 +1,5 @@
 /* Vista 1: Catálogo — búsqueda, filtro por categoría y contador de cotización */
-(function () {
+window.LooArt.alCargarCatalogo(function () {
   /*
    * Las categorías salen del propio catálogo. Si un producto todavía trae un
    * nombre provisional ("Categoría 3", vacío…), se usa el de su tipo de
@@ -21,7 +21,7 @@
       copia.categoria = categoriaReal(p);
       return copia;
     });
-  var carrito = window.LooArt.carrito;
+  var borrador = window.LooArt.borrador;
 
   var estado = { categoria: "Todos", texto: "" };
 
@@ -127,8 +127,8 @@
   }
 
   /* Contador de cotización */
-  function pintarCarrito() {
-    var n = carrito.contar();
+  function pintarBorrador() {
+    var n = borrador.contar();
     document.getElementById("conteo").textContent = n;
     document.getElementById("barra-conteo").textContent = n === 1 ? "1 producto" : n + " productos";
     document.getElementById("barra").hidden = n === 0;
@@ -150,5 +150,5 @@
 
   pintarCategorias();
   pintarProductos();
-  pintarCarrito();
-})();
+  pintarBorrador();
+});
