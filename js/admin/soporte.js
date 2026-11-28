@@ -1,14 +1,11 @@
 /*
- * Soporte técnico (solo rol superusuario):
- * usuarios del panel, almacenamiento del navegador y diagnóstico.
+ * Soporte técnico (solo rol SUPERUSUARIO): estado del servidor y la base de
+ * datos, almacenamiento de este navegador y diagnóstico copiable.
  * Todo el contenido se arma con nodos DOM y textContent (sin innerHTML).
  */
-(function () {
+window.LooArt.admin.alEntrar("soporte", function () {
   var L = window.LooArt;
   var admin = L.admin;
-
-  if (!admin.requerir(["superusuario"])) return;
-  admin.pintarCabecera("soporte");
 
   function $(id) { return document.getElementById(id); }
 
@@ -19,8 +16,6 @@
     return el;
   }
 
-  $("principal").hidden = false;
-
   var temporizadorAviso = null;
   function avisar(texto) {
     var a = $("aviso");
@@ -29,167 +24,6 @@
     clearTimeout(temporizadorAviso);
     if (texto) temporizadorAviso = setTimeout(function () { a.hidden = true; }, 8000);
   }
-
-  function fecha(iso) {
-    if (!iso) return "—";
-    var d = new Date(iso);
-    if (isNaN(d)) return "—";
-    return d.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
-  }
-
-  var MENSAJES = {
-    "usuario-invalido": "El usuario debe tener de 3 a 30 caracteres: letras sin acentos, números, punto, guion o guion bajo.",
-    "usuario-existe": "Ya existe un usuario con ese nombre.",
-    "contrasena-corta": "La contraseña debe tener al menos 8 caracteres.",
-    "rol-invalido": "Elige un rol válido.",
-    "es-tu-cuenta": "No puedes cambiar el rol ni eliminar la cuenta con la que iniciaste sesión.",
-    "ultimo-soporte": "Debe quedar al menos una cuenta de soporte técnico.",
-    "no-existe": "Ese usuario ya no existe. Actualiza la página.",
-    "sin-espacio": "El navegador no tiene espacio para guardar el cambio. Libera espacio abajo e inténtalo de nuevo.",
-    "sin-permiso": "Tu sesión no tiene permiso para esta acción. Vuelve a iniciar sesión."
-  };
-  function mensaje(err) { return MENSAJES[err && err.codigo] || "No pudimos completar la acción. Inténtalo de nuevo."; }
-
-  /* =========================================================
-   * Usuarios
-   * ======================================================= */
-  var editando = null;
-
-  function celda(etiqueta, contenido) {
-    var td = document.createElement("td");
-    td.setAttribute("data-etiqueta", etiqueta);
-    if (typeof contenido === "string") td.textContent = contenido; else td.appendChild(contenido);
-    return td;
-  }
-
-  function pintarUsuarios() {
-    var cuerpo = $("usuarios");
-    cuerpo.textContent = "";
-    var yo = admin.usuario();
-
-    admin.listarUsuarios().forEach(function (u) {
-      var tr = document.createElement("tr");
-
-      var nombre = crear("span", "", u.usuario);
-      if (u.usuario === yo) nombre.appendChild(crear("span", "etiqueta-chica", "Tu cuenta"));
-      if (u.migrado) nombre.appendChild(crear("span", "etiqueta-chica", "Cambia su contraseña"));
-      tr.appendChild(celda("Usuario", nombre));
-
-      var selRol = document.createElement("select");
-      selRol.setAttribute("aria-label", "Rol de " + u.usuario);
-      Object.keys(admin.ROLES).forEach(function (id) {
-        var op = crear("option", "", admin.ROLES[id].nombre);
-        op.value = id;
-        op.selected = id === u.rol;
-        selRol.appendChild(op);
-      });
-      selRol.disabled = u.usuario === yo;
-      selRol.addEventListener("change", function () {
-        var nuevo = selRol.value;
-        admin.cambiarRol(u.usuario, nuevo).then(function () {
-          avisar("“" + u.usuario + "” ahora es " + admin.ROLES[nuevo].nombre + ".");
-          pintarUsuarios();
-          revisar();
-        }, function (err) {
-          avisar(mensaje(err));
-          pintarUsuarios();
-        });
-      });
-      tr.appendChild(celda("Rol", selRol));
-
-      tr.appendChild(celda("Alta", fecha(u.alta)));
-
-      var acciones = crear("div", "acciones acciones--fila");
-      var cambiar = crear("button", "btn btn--secundario btn--chico", "Cambiar contraseña");
-      cambiar.type = "button";
-      cambiar.addEventListener("click", function () { abrirCambio(u.usuario); });
-      acciones.appendChild(cambiar);
-
-      if (u.usuario !== yo) {
-        var eliminar = crear("button", "btn btn--peligro btn--chico", "Eliminar");
-        eliminar.type = "button";
-        eliminar.addEventListener("click", function () {
-          if (!window.confirm("¿Eliminar al usuario “" + u.usuario + "”? Ya no podrá entrar al panel.")) return;
-          admin.eliminarUsuario(u.usuario).then(function () {
-            avisar("Se eliminó al usuario “" + u.usuario + "”.");
-            pintarUsuarios();
-            revisar();
-          }, function (err) { avisar(mensaje(err)); });
-        });
-        acciones.appendChild(eliminar);
-      }
-      tr.appendChild(celda("Acciones", acciones));
-      cuerpo.appendChild(tr);
-    });
-  }
-
-  function errorEn(idError, texto, idCampo) {
-    var p = $(idError);
-    p.textContent = texto;
-    p.hidden = !texto;
-    if (idCampo) { $(idCampo).setAttribute("aria-invalid", "true"); $(idCampo).focus(); }
-  }
-
-  function limpiarInvalidos(ids) {
-    ids.forEach(function (id) { $(id).removeAttribute("aria-invalid"); });
-  }
-
-  var CAMPO_DE_ERROR = {
-    "usuario-invalido": "nuevo-usuario",
-    "usuario-existe": "nuevo-usuario",
-    "contrasena-corta": "nueva-contrasena",
-    "rol-invalido": "nuevo-rol"
-  };
-
-  $("alta").addEventListener("submit", function (e) {
-    e.preventDefault();
-    limpiarInvalidos(["nuevo-usuario", "nueva-contrasena", "nueva-repetir", "nuevo-rol"]);
-    errorEn("error-alta", "");
-    var usuario = $("nuevo-usuario").value.trim().toLowerCase();
-    var contrasena = $("nueva-contrasena").value;
-    var rol = $("nuevo-rol").value;
-
-    if (!usuario) { errorEn("error-alta", "Escribe el nombre de usuario.", "nuevo-usuario"); return; }
-    if (contrasena.length < 8) { errorEn("error-alta", MENSAJES["contrasena-corta"], "nueva-contrasena"); return; }
-    if (contrasena !== $("nueva-repetir").value) { errorEn("error-alta", "Las contraseñas no coinciden.", "nueva-repetir"); return; }
-
-    $("agregar").disabled = true;
-    admin.crearUsuario(usuario, contrasena, rol).then(function (u) {
-      $("alta").reset();
-      avisar("Se agregó a “" + u.usuario + "” como " + admin.ROLES[u.rol].nombre + ".");
-      pintarUsuarios();
-      revisar();
-    }, function (err) {
-      errorEn("error-alta", mensaje(err), CAMPO_DE_ERROR[err && err.codigo]);
-    }).then(function () { $("agregar").disabled = false; });
-  });
-
-  var ventana = $("ventana-contrasena");
-
-  function abrirCambio(usuario) {
-    editando = usuario;
-    $("form-contrasena").reset();
-    errorEn("error-contrasena", "");
-    limpiarInvalidos(["cambio-contrasena", "cambio-repetir"]);
-    $("titulo-contrasena").textContent = "Cambiar contraseña de " + usuario;
-    ventana.showModal();
-    $("cambio-contrasena").focus();
-  }
-
-  $("cancelar-contrasena").addEventListener("click", function () { ventana.close(); });
-
-  $("form-contrasena").addEventListener("submit", function (e) {
-    e.preventDefault();
-    limpiarInvalidos(["cambio-contrasena", "cambio-repetir"]);
-    var nueva = $("cambio-contrasena").value;
-    if (nueva.length < 8) { errorEn("error-contrasena", MENSAJES["contrasena-corta"], "cambio-contrasena"); return; }
-    if (nueva !== $("cambio-repetir").value) { errorEn("error-contrasena", "Las contraseñas no coinciden.", "cambio-repetir"); return; }
-    admin.cambiarContrasena(editando, nueva).then(function () {
-      ventana.close();
-      avisar("Se cambió la contraseña de “" + editando + "”.");
-      pintarUsuarios();
-    }, function (err) { errorEn("error-contrasena", mensaje(err)); });
-  });
 
   /* =========================================================
    * Almacenamiento
@@ -200,10 +34,10 @@
   /* Qué es cada dato y qué se puede hacer con él */
   var DATOS = {
     "looart.cotizacion": { nombre: "Cotización en curso", accion: "Vaciar", confirmar: "¿Vaciar la cotización en curso de este navegador?" },
-    "looart.cotizaciones": { nombre: "Cotizaciones generadas", accion: "Borrar", confirmar: "¿Borrar TODAS las cotizaciones guardadas en este navegador? No se puede deshacer." },
     "looart.cliente": { nombre: "Datos del cliente recordados", accion: "Borrar", confirmar: "¿Borrar los datos de contacto recordados del cliente?" },
-    "looart.catalogo": { nombre: "Cambios al catálogo y temáticas", accion: "Restaurar ejemplo", confirmar: "¿Descartar los cambios al catálogo y volver a los productos de ejemplo?" },
-    "looart.usuarios": { nombre: "Usuarios del panel", protegido: true }
+    "looart.cotizaciones": { nombre: "Cotizaciones de la versión sin servidor", accion: "Borrar", confirmar: "¿Borrar las cotizaciones que quedaron en este navegador de la versión anterior? Las del servidor no se tocan." },
+    "looart.catalogo": { nombre: "Catálogo de la versión sin servidor", accion: "Borrar", confirmar: "¿Borrar el catálogo que quedó en este navegador de la versión anterior? El del servidor no se toca." },
+    "looart.usuarios": { nombre: "Usuarios de la versión sin servidor", accion: "Borrar", confirmar: "¿Borrar las cuentas que quedaron en este navegador de la versión anterior? Las cuentas reales viven en el servidor." }
   };
 
   function tamano(bytes) {
@@ -268,7 +102,7 @@
       texto.appendChild(crear("span", "", c.clave + " · " + tamano(c.bytes)));
       li.appendChild(texto);
 
-      if (!info.protegido) {
+      {
         var b = crear("button", "btn btn--secundario btn--chico", info.accion);
         b.type = "button";
         b.setAttribute("aria-label", info.accion + ": " + info.nombre);
@@ -280,8 +114,6 @@
           revisar();
         });
         li.appendChild(b);
-      } else {
-        li.appendChild(crear("span", "ayuda", "Se gestiona arriba"));
       }
       lista.appendChild(li);
     });
@@ -317,18 +149,17 @@
   });
 
   $("borrar-todo").addEventListener("click", function () {
-    if (!window.confirm("¿Borrar todos los datos del sitio en este navegador? Se eliminan la cotización en curso, las cotizaciones, datos de cliente y cambios al catálogo. Los usuarios del panel se conservan. No se puede deshacer.")) return;
+    if (!window.confirm("¿Borrar todos los datos de LooArt en este navegador? Se eliminan la cotización en curso, los datos de cliente recordados y lo que quedó de la versión sin servidor. Nada del servidor se borra y tu sesión sigue abierta.")) return;
     clavesSitio().forEach(function (c) {
-      if (DATOS[c.clave] && DATOS[c.clave].protegido) return;
       try { localStorage.removeItem(c.clave); } catch (e) { /* sin acceso */ }
     });
-    avisar("Se borraron los datos del sitio. Los usuarios del panel se conservaron.");
+    avisar("Se borraron los datos de LooArt de este navegador.");
     pintarAlmacen();
     revisar();
   });
 
   /* =========================================================
-   * Diagnóstico
+   * Diagnóstico: servidor (GET /api/admin/soporte) + este navegador
    * ======================================================= */
   var ESTADOS = {
     ok: { texto: "Correcto", clase: "insignia--aceptada" },
@@ -344,64 +175,42 @@
     try { return { existe: true, valor: JSON.parse(crudo) }; } catch (e) { return { existe: true, danado: true }; }
   }
 
-  function comprobaciones() {
+  function plural(n, uno, varios) { return n + " " + (n === 1 ? uno : varios); }
+
+  function delServidor(s) {
     var r = [];
-    var protocolo = window.location.protocol;
-    r.push(protocolo === "file:"
-      ? ["revisar", "Forma de abrir el sitio", "Abierto como archivo. Usa un servidor local (Live Server o python -m http.server) para que la cotización en curso pase entre páginas."]
-      : ["ok", "Forma de abrir el sitio", "Servido por " + protocolo.replace(":", "") + " desde " + window.location.host + "."]);
+    r.push(["ok", "Servidor y base de datos", "Responden. Hora del servidor (Ciudad de México): " + s.horaServidor + "."]);
+    r.push([s.entorno === "production" ? "ok" : "revisar", "Entorno", s.entorno === "production" ? "Producción." : "Entorno " + s.entorno + "."]);
+    r.push(["info", "Almacén de archivos", ({ bd: "Fotos y PDF guardados en la base de datos.", r2: "Fotos y PDF en Cloudflare R2.", disco: "Fotos y PDF en el disco del servidor (se pierden al reiniciar en Render)." })[s.almacen] || s.almacen]);
+    var v = s.migraciones.map(function (m) { return m.version; });
+    r.push([v.length ? "ok" : "revisar", "Migraciones", v.length ? "Aplicadas: " + v.join(", ") + "." : "Sin registro de migraciones (base creada a mano o de pruebas)."]);
+    var c = s.conteos;
+    r.push(["info", "Datos", plural(c.cotizaciones, "cotización", "cotizaciones") + ", " +
+      plural(c.productosActivos, "producto activo", "productos activos") + ", " +
+      plural(c.usuarios, "usuario", "usuarios") + ", " + plural(c.sesionesAbiertas, "sesión abierta", "sesiones abiertas") + " y " +
+      plural(c.archivos, "archivo", "archivos") + "."]);
+    return r;
+  }
 
-    r.push(window.crypto && window.crypto.subtle
-      ? ["ok", "Cifrado de contraseñas", "Disponible (PBKDF2 con SHA-256)."]
-      : ["error", "Cifrado de contraseñas", "No disponible. Abre el sitio con https o desde localhost."]);
-
+  function delNavegador() {
+    var r = [];
     var escribe = false;
     try { localStorage.setItem("looart.diagnostico", "1"); localStorage.removeItem("looart.diagnostico"); escribe = true; } catch (e) { escribe = false; }
     r.push(escribe
-      ? ["ok", "Almacenamiento local", "Se puede leer y escribir."]
+      ? ["ok", "Almacenamiento local", "Se puede leer y escribir (lo usa la cotización en curso del cliente)."]
       : ["error", "Almacenamiento local", "No se puede escribir. Puede estar lleno o bloqueado (modo privado)."]);
-
-    var proporcion = usoTotal() / LIMITE;
-    r.push([proporcion >= 0.9 ? "error" : proporcion >= 0.7 ? "revisar" : "ok", "Espacio usado",
-      Math.round(proporcion * 100) + "% de unos 5 MB." + (proporcion >= 0.7 ? " Borra cotizaciones antiguas o fotos pesadas." : "")]);
-
-    var danados = clavesSitio().filter(function (c) { return c.clave !== SESION && leerJSON(c.clave).danado; });
+    var danados = clavesSitio().filter(function (c) { return leerJSON(c.clave).danado; });
     r.push(danados.length
       ? ["error", "Datos dañados", danados.map(function (c) { return c.clave; }).join(", ") + ". Bórralos en Almacenamiento."]
-      : ["ok", "Datos guardados", "Todos los datos del sitio se leen correctamente."]);
-
-    var productos = Array.isArray(L.productos) ? L.productos : [];
-    var visibles = productos.filter(function (p) { return p.visible !== false; }).length;
-    r.push([visibles ? "ok" : "error", "Catálogo",
-      productos.length + " productos (" + visibles + " visibles, " + (productos.length - visibles) + " ocultos)" +
-      (L.catalogo && L.catalogo.personalizado ? ", con cambios del administrador." : ", datos de ejemplo.")]);
-
-    r.push(L.config && L.config.preciosDeEjemplo
-      ? ["revisar", "Precios", "Se están usando precios de ejemplo (config.preciosDeEjemplo = true)."]
-      : ["ok", "Precios", "Precios reales activos."]);
-
-    var cot = leerJSON("looart.cotizaciones");
-    var lista = Array.isArray(cot.valor) ? cot.valor : [];
-    var masAntigua = lista.reduce(function (min, c) { return c && c.emision && (!min || c.emision < min) ? c.emision : min; }, null);
-    r.push(["info", "Cotizaciones", lista.length + " guardadas en este navegador" + (masAntigua ? "; la más antigua es del " + fecha(masAntigua) + "." : ".")]);
-
-    var usuarios = admin.listarUsuarios();
-    var soporte = usuarios.filter(function (u) { return u.rol === "superusuario"; }).length;
-    var migrados = usuarios.filter(function (u) { return u.migrado; }).length;
-    r.push([migrados ? "revisar" : "ok", "Usuarios del panel",
-      plural(usuarios.length - soporte, "administrador", "administradores") + " y " + soporte + " de soporte técnico." +
-      (migrados ? " Hay una cuenta migrada de la versión anterior: cámbiale la contraseña." : "")]);
-
-    r.push(["info", "Servidor", "Sin servidor: sesión y datos viven solo en este navegador."]);
-    r.push([navigator.onLine ? "ok" : "revisar", "Conexión", navigator.onLine ? "En línea." : "Sin conexión: WhatsApp y las fuentes no cargarán."]);
+      : ["ok", "Datos guardados", "Todos los datos de este navegador se leen correctamente."]);
+    var viejos = clavesSitio().filter(function (c) { return ["looart.cotizaciones", "looart.catalogo", "looart.usuarios"].indexOf(c.clave) !== -1; });
+    if (viejos.length) r.push(["revisar", "Restos de la versión sin servidor", "Este navegador conserva datos antiguos que ya no se usan. Puedes borrarlos en Almacenamiento."]);
+    r.push([navigator.onLine ? "ok" : "revisar", "Conexión", navigator.onLine ? "En línea." : "Sin conexión."]);
     r.push(["info", "Navegador", navigator.userAgent]);
     return r;
   }
 
-  function plural(n, uno, varios) { return n + " " + (n === 1 ? uno : varios); }
-
-  function revisar() {
-    ultimo = comprobaciones();
+  function pintarDiagnostico() {
     var ul = $("diagnostico");
     ul.textContent = "";
     ultimo.forEach(function (c) {
@@ -419,10 +228,20 @@
       ". Revisado a las " + new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
   }
 
-  $("revisar").addEventListener("click", function () { pintarAlmacen(); revisar(); avisar("Diagnóstico actualizado."); });
+  function revisar() {
+    $("diagnostico-nota").textContent = "Revisando…";
+    return admin.pedir("/soporte").then(delServidor, function (error) {
+      return [["error", "Servidor y base de datos", "No respondieron: " + error.message]];
+    }).then(function (servidor) {
+      ultimo = servidor.concat(delNavegador());
+      pintarDiagnostico();
+    });
+  }
+
+  $("revisar").addEventListener("click", function () { pintarAlmacen(); revisar().then(function () { avisar("Diagnóstico actualizado."); }); });
 
   $("copiar").addEventListener("click", function () {
-    var texto = "Diagnóstico LooArt-Web · " + new Date().toLocaleString("es-MX") + "\n" +
+    var texto = "Diagnóstico LooArt · " + new Date().toLocaleString("es-MX") + "\n" +
       ultimo.map(function (c) { return "[" + ESTADOS[c[0]].texto + "] " + c[1] + ": " + c[2]; }).join("\n");
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(texto).then(function () { avisar("Diagnóstico copiado."); },
@@ -432,7 +251,6 @@
     }
   });
 
-  pintarUsuarios();
   pintarAlmacen();
   revisar();
-})();
+});
