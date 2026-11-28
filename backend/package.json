@@ -12,6 +12,7 @@
     "migrar": "node --env-file-if-exists=.env scripts/migrar.js",
     "demo:sembrar": "node --env-file-if-exists=.env scripts/catalogo-demo.js sembrar",
     "demo:borrar": "node --env-file-if-exists=.env scripts/catalogo-demo.js borrar",
+    "usuario:crear": "node --env-file-if-exists=.env scripts/usuario-crear.js",
     "test": "node --env-file-if-exists=.env.test --test --test-concurrency=1 \"test/**/*.test.js\"",
     "test:unit": "node --test \"test/unit/**/*.test.js\"",
     "test:int": "node --env-file-if-exists=.env.test --test --test-concurrency=1 \"test/integracion/**/*.test.js\" \"test/seguridad/**/*.test.js\"",
@@ -19,6 +20,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
+    "@node-rs/argon2": "2.2.2",
     "cors": "2.8.6",
     "express": "5.3.0",
     "express-rate-limit": "8.7.5",

@@ -21,29 +21,26 @@
     <div class="acceso__tarjeta">
       <a class="logo" href="../index.html">Loo<span>Art</span></a>
       <h1 id="titulo">Acceso al panel</h1>
-      <p class="ayuda" id="ayuda"></p>
+      <p class="ayuda" id="ayuda">Escribe tu usuario y contraseña.</p>
 
-      <form id="formulario" novalidate>
+      <form id="formulario" novalidate hidden>
         <div class="campo">
           <label for="usuario">Usuario</label>
           <input id="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" aria-describedby="error-acceso">
         </div>
         <div class="campo">
           <label for="contrasena" id="etiqueta-contrasena">Contraseña</label>
-          <input id="contrasena" type="password" autocomplete="current-password" aria-describedby="error-acceso">
-        </div>
-        <div class="campo" id="g-repetir" hidden>
-          <label for="repetir">Repite la contraseña</label>
-          <input id="repetir" type="password" autocomplete="new-password" aria-describedby="error-acceso">
+          <input id="contrasena" type="password" autocomplete="current-password" maxlength="128" aria-describedby="error-acceso">
         </div>
         <p class="error" id="error-acceso" role="alert" hidden></p>
         <button class="btn" type="submit" id="enviar">Entrar</button>
       </form>
 
-      <p class="aviso-admin">Demostración: sin servidor, este acceso solo protege el panel en este navegador. No es seguridad real. Los clientes no necesitan cuenta para cotizar.</p>
+      <p class="ayuda">Solo para el personal de LooArt. Los clientes cotizan sin cuenta. Si olvidaste tu contraseña, pide a otra persona del panel que la restablezca.</p>
     </div>
   </main>
 
+  <script src="../js/api.js"></script>
   <script src="../js/admin/sesion.js"></script>
   <script src="../js/admin/login.js"></script>
 </body>

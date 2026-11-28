@@ -8,11 +8,16 @@ import { rutasCatalogo } from "./modulos/catalogo/rutas.js";
 import { rutasCotizaciones } from "./modulos/cotizaciones/rutas.js";
 import { crearAlmacen } from "./almacen/index.js";
 import { rutasArchivos } from "./modulos/archivos/rutas.js";
+import { rutasPanel } from "./modulos/panel.js";
 
-/** Por IP cada 15 minutos: 10 altas de cotización y 20 descargas de PDF (configurable en pruebas). */
+/**
+ * Por IP cada 15 minutos: 10 altas de cotización, 20 descargas de PDF y 10 intentos
+ * de inicio de sesión del panel (configurable en pruebas).
+ */
 const LIMITES = {
   cotizaciones: { ventanaMs: 15 * 60 * 1000, max: 10 },
-  pdf: { ventanaMs: 15 * 60 * 1000, max: 20 }
+  pdf: { ventanaMs: 15 * 60 * 1000, max: 20 },
+  login: { ventanaMs: 15 * 60 * 1000, max: 10 }
 };
 
 const registroConsola = {
@@ -34,6 +39,8 @@ export function crearApp({
   limites = LIMITES,
   registro = registroConsola
 }) {
+  // Lo que no se indique (en pruebas) usa el valor por omisión.
+  limites = { ...LIMITES, ...limites };
   const app = express();
   app.disable("x-powered-by");
   // Render pone un balanceador delante: la IP del cliente directo llega en X-Forwarded-For.
@@ -54,6 +61,7 @@ export function crearApp({
   );
 
   app.use("/api/archivos", rutasArchivos({ almacen }));
+  app.use("/api/admin", rutasPanel({ config, db, almacen, reloj, limites }));
 
   app.use(noEncontrado);
   app.use(manejadorErrores(registro));

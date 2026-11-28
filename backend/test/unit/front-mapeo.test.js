@@ -222,3 +222,26 @@ test("un producto sin variantes activas no se muestra (no se podría cotizar)", 
   assert.equal(p.visible, false);
   assert.equal(M.productoDesdeApi(TERMO).visible, true);
 });
+
+test("foto procesada en el panel: reverso de la galería y geometría del recorte", () => {
+  const p = M.productoDesdeApi({
+    ...TERMO,
+    imagenPrincipal: { url: "/api/archivos/productos/7/a.png" },
+    galeria: [
+      { tipo: "IMAGEN", cara: "frente", orden: 1, url: "/api/archivos/productos/7/a.png" },
+      { tipo: "IMAGEN", cara: "reverso", orden: 2, url: "/api/archivos/productos/7/b.png" }
+    ],
+    recorte: {
+      imagenRecortada: true,
+      imagenZonaCaja: [0.1, 0.2, 0.5, 0.4],
+      imagen: "no se copia",
+      otra: 1
+    }
+  });
+  assert.equal(p.imagenReverso, "/api/archivos/productos/7/b.png");
+  assert.equal(p.imagenRecortada, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(p.imagenZonaCaja)), [0.1, 0.2, 0.5, 0.4]);
+  assert.equal(p.imagen, "/api/archivos/productos/7/a.png", "el recorte no pisa la foto");
+  assert.equal("otra" in p, false, "solo campos imagen*");
+  assert.equal(M.productoDesdeApi(TERMO).imagenReverso, null);
+});

@@ -1,12 +1,11 @@
 /* Panel: resumen con indicadores y gráficas */
-(function () {
+window.LooArt.admin.alEntrar("dashboard", function () {
   var datos = window.LooArt;
-  var admin = datos.admin;
-  var cot = datos.cotizaciones;
+  var cot = datos.panel;
   var precios = datos.precios;
 
-  if (!admin.requerir()) return;
-  admin.pintarCabecera("dashboard");
+  /* Las cotizaciones vienen del servidor; todo lo demás se calcula aquí */
+  cot.cotizaciones().then(function (todas) {
 
   var NS = "http://www.w3.org/2000/svg";
   var DIA = 86400000;
@@ -34,7 +33,6 @@
   function piezas(n) { return n === 1 ? "1 pieza" : n + " piezas"; }
 
   var ahora = Date.now();
-  var todas = cot.leerLocales();
 
   function entre(c, desde, hasta) {
     var t = new Date(c.emision).getTime();
@@ -220,4 +218,11 @@
   porEstado();
   topProductos();
   recientes();
-})();
+  }, function (e) {
+    var aviso = document.createElement("p");
+    aviso.className = "aviso-admin";
+    aviso.setAttribute("role", "alert");
+    aviso.textContent = e.message;
+    document.querySelector("main").prepend(aviso);
+  });
+});

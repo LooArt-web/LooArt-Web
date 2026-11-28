@@ -36,6 +36,11 @@ En *Actions*:
 
 1. **Preparar BD de producción** → *Run workflow*. Activa los `CHECK`, aplica las migraciones pendientes (`npm run migrar`) y crea `<prefijo>.looart_app` con solo `SELECT, INSERT, UPDATE, DELETE` y `REQUIRE SSL`. Se puede repetir sin riesgo.
 2. **Catálogo de demostración** → *Run workflow* → `sembrar`. Carga el catálogo `[Prueba]` de `js/data/productos.js`. Con `borrar` se quita solo lo `[Prueba]`; lo que ya está en una cotización se desactiva.
+3. **Cuenta del panel** (la primera, y cada vez que alguien olvide su contraseña y no haya otra cuenta para restablecerla):
+   1. Secreto nuevo `PANEL_CLAVE_TEMPORAL`: una contraseña temporal de 12 caracteres o más. Lo crea la persona dueña del repositorio; nunca se escribe en chats ni en el código.
+   2. **Crear usuario del panel** → *Run workflow* con usuario, nombre, correo y rol (`SUPERUSUARIO` para soporte técnico, `ADMINISTRADOR` para el negocio). Si la cuenta ya existe, la reactiva, la desbloquea, le pone esa contraseña temporal y cierra sus sesiones (en ese caso ignora nombre, correo y rol: esos se cambian desde el panel).
+   3. Entrar en `https://looart-web.pages.dev/admin/` con esa contraseña: el panel obliga a crear una propia antes de continuar. Después, **borra el secreto** (o cámbialo antes de volver a usar el workflow), para que la misma temporal no sirva dos veces.
+   4. Las demás cuentas se crean desde el panel, en *Usuarios*.
 
 ## 4. Render (≈10 min)
 
@@ -73,11 +78,13 @@ cron-job.org → *Create cronjob*: `https://looart-web.pages.dev/api/salud`, cad
 - El catálogo muestra los productos `[Prueba]`.
 - Cotizar un termo con imagen de referencia → folio `LA-AAAA-NNNNNN`, botón de WhatsApp con el número del negocio y PDF descargable.
 - *Mis cotizaciones* muestra el folio y lo vuelve a abrir.
+- `/admin/`: entrar, cambiar la contraseña temporal, ver la cotización recién creada y cambiar su estado.
 
 ## Operación diaria
 
 - **Publicar:** fusionar a `main`. Pages y Render se actualizan solos. Las migraciones nuevas se aplican con el workflow *Preparar BD de producción*, nunca al arrancar.
 - **Servidor dormido:** si el monitor falla, la primera visita tarda ~1 min; el sitio muestra "Estamos despertando el servidor…" y reintenta solo.
+- **Seguridad del panel:** sesiones de 8 h sin actividad (24 h como máximo), cookie `__Host-` HttpOnly/Secure/SameSite=Strict, CSRF por cabecera, 5 intentos fallidos bloquean la cuenta 15 min y 10 intentos por IP cada 15 min. Para cerrar todas las sesiones de alguien: *Usuarios → Nueva contraseña* o *Desactivar*.
 - **Rotar secretos:** cambiar `TIDB_CLAVE_APP` y `DB_CLAVE` juntos y volver a correr *Preparar BD de producción*; para `SECRETO_ORIGEN`, generar otro en Render y copiarlo a Pages.
 - **Respaldos:** pendiente (B6, con la fase 9). No subir volcados con datos personales al repositorio ni a Actions.
 - **Ruta definitiva:** cuando haya método de pago, Oracle/VPS o Render de pago + R2 cambiando solo variables de entorno (`ALMACEN=r2`).

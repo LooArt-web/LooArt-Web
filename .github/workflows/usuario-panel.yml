@@ -1,0 +1,75 @@
+name: Crear usuario del panel
+
+# Manual. Crea una cuenta del panel en TiDB, o si ya existe la reactiva, la
+# desbloquea y le pone otra contraseña temporal (recuperación).
+# La contraseña temporal sale del secreto PANEL_CLAVE_TEMPORAL (12 caracteres o
+# más): nunca va en el repositorio, en el chat ni en los registros. Quien entre
+# con ella debe cambiarla antes de usar el panel.
+on:
+  workflow_dispatch:
+    inputs:
+      usuario:
+        description: "Usuario (3 a 30: minúsculas, números, punto o guion)"
+        required: true
+      nombre:
+        description: "Nombre completo"
+        required: true
+      correo:
+        description: "Correo"
+        required: true
+      rol:
+        description: "Rol"
+        required: true
+        type: choice
+        options: [SUPERUSUARIO, ADMINISTRADOR]
+
+permissions:
+  contents: read
+
+jobs:
+  usuario:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    env:
+      NODE_ENV: production
+      DB_HOST: ${{ secrets.TIDB_HOST }}
+      DB_PUERTO: ${{ secrets.TIDB_PUERTO }}
+      DB_USUARIO: ${{ secrets.TIDB_USUARIO }}
+      DB_CLAVE: ${{ secrets.TIDB_CLAVE }}
+      DB_NOMBRE: looart1
+      DB_TLS: "true"
+      # leerConfig exige estas variables; aquí no se usan (el número es ficticio)
+      ORIGENES_PERMITIDOS: https://looart-web.pages.dev
+      WHATSAPP_NEGOCIO: "520000000000"
+      URL_SITIO: https://looart-web.pages.dev
+      SECRETO_ORIGEN: solo-para-validar-la-configuracion-del-script
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci --omit=dev
+
+      - name: Crear o reiniciar la cuenta
+        env:
+          PANEL_USUARIO: ${{ inputs.usuario }}
+          PANEL_NOMBRE: ${{ inputs.nombre }}
+          PANEL_CORREO: ${{ inputs.correo }}
+          PANEL_ROL: ${{ inputs.rol }}
+          PANEL_CLAVE_TEMPORAL: ${{ secrets.PANEL_CLAVE_TEMPORAL }}
+        run: |
+          if [ ${#PANEL_CLAVE_TEMPORAL} -lt 12 ]; then
+            echo "Falta el secreto PANEL_CLAVE_TEMPORAL o tiene menos de 12 caracteres."
+            exit 1
+          fi
+          npm run usuario:crear
