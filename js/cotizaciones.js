@@ -1,14 +1,14 @@
 /*
- * Cotizaciones generadas y datos del cliente.
- * Se guardan en el navegador (localStorage); cuando exista servidor,
- * este módulo es el único que habrá que cambiar.
+ * Historial local de cotizaciones y datos del cliente (este navegador).
+ * La cotización real vive en el servidor; aquí solo se recuerda lo necesario
+ * para "Mis cotizaciones" y para volver a abrir cada folio con su token.
  *
- * Forma de una cotización:
- * { folio, estado, emision, vence, moneda, cliente:{nombre,celular,correo,cp},
- *   items:[{ uid, id, nombre, presentacion, color, cantidad, tematica,
- *            tematicaLibre, texto, descripcion, imagen,
- *            precioUnitario, mayoreo, subtotal }],
- *   subtotal, total, preciosDeEjemplo }
+ * Forma de un registro (las vistas públicas lo crean al emitir):
+ * { folio, token, estado, emision, vence, moneda,
+ *   items:[{ nombre, cantidad }], subtotal, total, preciosDeEjemplo }
+ *
+ * El panel (js/admin/*) todavía usa este mismo almacén local; pasará a la API
+ * con las fases 5 a 7 (inicio de sesión y gestión de cotizaciones).
  */
 window.LooArt = window.LooArt || {};
 
@@ -38,6 +38,14 @@ window.LooArt.cotizaciones = (function () {
   function leer() {
     var datos = leerJSON(CLAVE, []);
     return Array.isArray(datos) ? datos : [];
+  }
+
+  /*
+   * Solo las del modo local (sin token). Las emitidas en el servidor tienen otra
+   * forma ({ folio, token, … }) y el panel las leerá por API en la fase 7.
+   */
+  function leerLocales() {
+    return leer().filter(function (c) { return !c.token; });
   }
 
   function buscar(folio) {
@@ -138,6 +146,7 @@ window.LooArt.cotizaciones = (function () {
     depurar: depurar,
     escribirLista: function (lista) { return escribirJSON(CLAVE, lista); },
     leer: leer,
+    leerLocales: leerLocales,
     buscar: buscar,
     guardar: guardar,
     generarFolio: generarFolio,
