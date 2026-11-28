@@ -1,8 +1,8 @@
 /*
  * Vista "Mis cotizaciones" (mis-cotizaciones.html).
  * Muestra los folios que el cliente generó desde este navegador, con su
- * estado y vigencia. Lee los mismos datos que cotizaciones.js, así que
- * cuando exista servidor no hay que cambiar nada aquí.
+ * estado y vigencia. Cada registro local guarda { folio, token, … } de la
+ * cotización emitida en el servidor; el detalle se consulta con el token.
  */
 (function () {
   var L = window.LooArt;
@@ -42,7 +42,10 @@
   }
 
   function plural(n, uno, varios) { return n === 1 ? "1 " + uno : n + " " + varios; }
-  function enlaceFolio(folio) { return "folio.html?folio=" + encodeURIComponent(folio); }
+  /* Las cotizaciones emitidas en el servidor se abren con su token */
+  function enlaceFolio(c) {
+    return c.token ? "folio.html?t=" + encodeURIComponent(c.token) : "folio.html?folio=" + encodeURIComponent(c.folio);
+  }
 
   /* Una cotización abierta cuya fecha ya pasó se muestra como vencida. */
   function estadoVisible(c) {
@@ -108,7 +111,7 @@
     etiqueta: "Próxima a vencer",
     valor: porVencer ? plural(restantes, "día", "días") : "Ninguna",
     detalle: porVencer ? "Folio " + porVencer.folio : "No tienes cotizaciones vigentes",
-    href: porVencer ? enlaceFolio(porVencer.folio) : null
+    href: porVencer ? enlaceFolio(porVencer) : null
   }));
   raiz.appendChild(indicadores);
 
@@ -146,7 +149,7 @@
     var tr = crear("tr");
     if (i >= LIMITE) tr.hidden = true;
     var a = crear("a", "enlace-folio", c.folio);
-    a.href = enlaceFolio(c.folio);
+    a.href = enlaceFolio(c);
     tr.appendChild(celda("Folio", a));
     tr.appendChild(celda("Fecha", L.cotizaciones.formatoFecha(c.emision), "apagado"));
     tr.appendChild(celda("Productos", plural((c.items || []).length, "producto", "productos"), "apagado"));
