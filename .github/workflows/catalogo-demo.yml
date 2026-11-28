@@ -1,0 +1,56 @@
+name: Catálogo de demostración
+
+# Manual. Contra TiDB (secretos TIDB_*): carga o quita el catálogo [Prueba]
+# que sale de js/data/productos.js. Ambas acciones son idempotentes.
+# "borrar" solo toca lo que lleva el prefijo [Prueba]; lo que ya aparece en una
+# cotización se desactiva en lugar de borrarse.
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: "sembrar o borrar"
+        required: true
+        type: choice
+        options: [sembrar, borrar]
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    env:
+      NODE_ENV: production
+      DB_HOST: ${{ secrets.TIDB_HOST }}
+      DB_PUERTO: ${{ secrets.TIDB_PUERTO }}
+      DB_USUARIO: ${{ secrets.TIDB_USUARIO }}
+      DB_CLAVE: ${{ secrets.TIDB_CLAVE }}
+      DB_NOMBRE: looart1
+      DB_TLS: "true"
+      # leerConfig exige estas variables; aquí no se usan (el número es ficticio)
+      ORIGENES_PERMITIDOS: https://looart-web.pages.dev
+      WHATSAPP_NEGOCIO: "520000000000"
+      URL_SITIO: https://looart-web.pages.dev
+      SECRETO_ORIGEN: solo-para-validar-la-configuracion-del-script
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci --omit=dev
+
+      - name: Catálogo [Prueba]
+        env:
+          ACCION: ${{ inputs.accion }}
+        run: npm run "demo:$ACCION"
