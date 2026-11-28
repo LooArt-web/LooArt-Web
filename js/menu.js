@@ -1,12 +1,12 @@
 /*
  * Menú compartido de las vistas del cliente.
- * Solo completa datos: contador de "Mi carrito" y nombre del cliente.
+ * Solo completa datos: contador de "Mi cotización" y nombre del cliente.
  * Cada vista sigue actualizando el contador con su propia lógica.
  */
 (function () {
   var L = window.LooArt || {};
   var conteo = document.getElementById("conteo");
-  if (conteo && L.carrito) conteo.textContent = L.carrito.contar();
+  if (conteo && L.borrador) conteo.textContent = L.borrador.contar();
 
   var usuario = document.getElementById("menu-usuario");
   if (!usuario || !L.cotizaciones) return;
