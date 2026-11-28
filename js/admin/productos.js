@@ -1,20 +1,23 @@
-/* Panel: alta, edición, ocultar y eliminación de productos; temáticas */
-(function () {
+/*
+ * Panel: alta, edición, ocultar y eliminación de productos; temáticas.
+ * Todo se guarda en el servidor (/api/admin/catalogo, /productos, /tematicas):
+ * la ficha va como JSON y las fotos de frente y reverso como archivos aparte.
+ */
+window.LooArt.admin.alEntrar("productos", function () {
   var datos = window.LooArt;
   var admin = datos.admin;
   var precios = datos.precios;
 
-  if (!admin.requerir()) return;
-  admin.pintarCabecera("productos");
-
   var LIBRE = "Otra (libre)";
   var MAX_LADO_FOTO = 800;
 
-  /* Copia de trabajo: nada cambia en el sitio hasta que se guarda */
-  var productos = JSON.parse(JSON.stringify(datos.productos));
-  var tematicas = datos.tematicas.slice();
-  var patrones = JSON.parse(JSON.stringify(datos.patronesTematica || {}));
-  var MAX_LADO_PATRON = 240;
+  /* Geometría de la foto recortada que se guarda en la ficha (sin las fotos) */
+  var CAMPOS_RECORTE = ["imagenRecortada", "imagenZona", "imagenZonaCaja", "imagenBorde", "imagenCara",
+    "imagenTam", "imagenReversoTam", "imagenReversoZona", "imagenReversoZonaCaja", "imagenReversoCara"];
+
+  var productos = [];
+  var tematicas = [];
+  var patrones = {};
   var editando = -1; /* posición del producto en edición, -1 = nuevo */
   var foto = null;   /* imagen en formato data URL */
   /* Foto recortada: { frente: Pieza, reverso: Pieza | null } (ver js/recorte.js) */
@@ -31,16 +34,104 @@
 
   function piezas(n) { return n === 1 ? "1 pieza" : n + " piezas"; }
 
-  /* ---------- Guardar ---------- */
-  function persistir() {
-    var ok = datos.catalogo.guardar(productos, tematicas, patrones);
+  /* ---------- Servidor ---------- */
+  function errorGeneral(texto) {
     var e = $("error-general");
-    e.textContent = ok ? "" : "No se pudo guardar. Es probable que el navegador se haya quedado sin espacio: prueba con fotos más ligeras o quita alguna.";
-    e.hidden = ok;
-    return ok;
+    e.textContent = texto || "";
+    e.hidden = !texto;
   }
 
   function estado(texto) { $("estado").textContent = texto; }
+
+  /* Ficha del servidor → forma que usan la lista, el formulario y la vista previa */
+  function desdeFicha(f) {
+    var p = {
+      id: f.id,
+      nombre: f.nombre,
+      descripcion: f.descripcion || "",
+      categoria: f.categoria,
+      modelo: f.maqueta,
+      minimo: f.minimo,
+      precio: Number(f.precio),
+      mayoreo: f.mayoreo ? { desde: f.mayoreo.desde, precio: Number(f.mayoreo.precio) } : null,
+      presentaciones: f.presentaciones.slice(),
+      colores: f.colores.map(function (c) { return { nombre: c.nombre, hex: c.hex }; }),
+      visible: f.activo,
+      cotizado: !!f.cotizado,
+      imagen: f.foto && f.foto.frente ? f.foto.frente.url : null,
+      imagenReverso: f.foto && f.foto.reverso ? f.foto.reverso.url : null
+    };
+    var r = f.recorte && typeof f.recorte === "object" ? f.recorte : {};
+    CAMPOS_RECORTE.forEach(function (k) { if (r[k] !== undefined) p[k] = r[k]; });
+    return p;
+  }
+
+  function importe(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+
+  /* Forma del panel → ficha que valida el servidor */
+  function aFicha(p) {
+    var recorteFicha = null;
+    if (p.imagenRecortada) {
+      recorteFicha = {};
+      CAMPOS_RECORTE.forEach(function (k) { if (p[k] !== null && p[k] !== undefined) recorteFicha[k] = p[k]; });
+    }
+    return {
+      nombre: p.nombre,
+      descripcion: p.descripcion || "",
+      categoria: p.categoria,
+      maqueta: p.modelo,
+      minimo: p.minimo,
+      precio: importe(p.precio),
+      mayoreo: p.mayoreo ? { desde: p.mayoreo.desde, precio: importe(p.mayoreo.precio) } : null,
+      presentaciones: p.presentaciones,
+      colores: p.colores,
+      activo: p.visible !== false,
+      recorte: recorteFicha
+    };
+  }
+
+  function cargar() {
+    return admin.pedir("/catalogo").then(function (r) {
+      productos = r.productos.map(desdeFicha);
+      tematicas = [];
+      patrones = {};
+      r.tematicas.forEach(function (t) {
+        if (!t.activa) return;
+        tematicas.push(t.nombre);
+        if (t.motivo) patrones[t.nombre] = { motivo: t.motivo };
+      });
+      datos.patronesTematica = patrones; /* la vista previa dibuja las muestras con esto */
+      $("tematicas").value = tematicas.join("\n");
+      errorGeneral("");
+      pintarLista();
+      llenarCategorias();
+      pintarPatrones();
+    }, function (error) {
+      errorGeneral("No pudimos cargar el catálogo: " + error.message);
+    });
+  }
+
+  /* data URL → archivo para subirlo como multipart */
+  function archivoDeDataUrl(url) {
+    var m = /^data:([^;,]+)(;base64)?,(.*)$/.exec(url);
+    var crudo = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
+    var bytes = new Uint8Array(crudo.length);
+    for (var i = 0; i < crudo.length; i++) bytes[i] = crudo.charCodeAt(i);
+    var ext = m[1] === "image/png" ? "png" : m[1] === "image/webp" ? "webp" : "jpg";
+    return new File([bytes], "foto." + ext, { type: m[1] });
+  }
+
+  /* Sube, quita o deja la foto de una cara según cambió */
+  function sincronizarFoto(id, cara, nueva, anterior) {
+    if (nueva === anterior) return Promise.resolve();
+    if (!nueva) {
+      return anterior ? admin.pedir("/productos/" + id + "/foto/" + cara, { metodo: "DELETE", como: "vacio" }) : Promise.resolve();
+    }
+    if (nueva.indexOf("data:") !== 0) return Promise.resolve(); /* ya está en el servidor */
+    var forma = new FormData();
+    forma.append("archivo", archivoDeDataUrl(nueva));
+    return admin.pedir("/productos/" + id + "/foto/" + cara, { metodo: "PUT", forma: forma });
+  }
 
   /* ---------- Lista ---------- */
   function resumen(p) {
@@ -69,7 +160,6 @@
 
       var info = crear("div", "producto-fila__info");
       var h = crear("h3", "", p.nombre);
-      if (p.pendiente) h.appendChild(crear("span", "etiqueta-chica", "Ejemplo"));
       if (p.visible === false) h.appendChild(crear("span", "etiqueta-chica", "Oculto"));
       info.appendChild(h);
       info.appendChild(crear("p", "", resumen(p)));
@@ -86,22 +176,35 @@
       visible.type = "button";
       visible.setAttribute("aria-label", (p.visible === false ? "Mostrar " : "Ocultar ") + p.nombre + " en el catálogo");
       visible.addEventListener("click", function () {
-        p.visible = p.visible === false;
-        if (persistir()) {
-          estado(p.nombre + (p.visible ? " ahora es visible en el catálogo." : " ahora está oculto del catálogo."));
-        }
-        pintarLista();
+        var ficha = aFicha(Object.assign({}, p, { visible: p.visible === false }));
+        visible.disabled = true;
+        admin.pedir("/productos/" + p.id, { metodo: "PUT", datos: ficha }).then(function () {
+          estado(p.nombre + (ficha.activo ? " ahora es visible en el catálogo." : " ahora está oculto del catálogo."));
+          return cargar();
+        }, function (error) {
+          visible.disabled = false;
+          errorGeneral("No pudimos cambiar " + p.nombre + ": " + error.message);
+        });
       });
 
       var borrar = crear("button", "chip", "Eliminar");
       borrar.type = "button";
       borrar.setAttribute("aria-label", "Eliminar " + p.nombre);
       borrar.addEventListener("click", function () {
-        if (!window.confirm("¿Eliminar “" + p.nombre + "” del catálogo? Si solo es de temporada, mejor usa “Ocultar”.")) return;
-        productos.splice(i, 1);
-        if (persistir()) estado("Eliminamos " + p.nombre + ".");
-        pintarLista();
-        llenarCategorias();
+        var aviso = p.cotizado
+          ? "“" + p.nombre + "” ya aparece en cotizaciones: para no perder ese historial, se ocultará del catálogo en lugar de borrarse. ¿Continuar?"
+          : "¿Eliminar “" + p.nombre + "” del catálogo? Se borran también sus fotos. Si solo es de temporada, mejor usa “Ocultar”.";
+        if (!window.confirm(aviso)) return;
+        borrar.disabled = true;
+        admin.pedir("/productos/" + p.id, { metodo: "DELETE" }).then(function (r) {
+          estado(r && r.accion === "desactivado"
+            ? p.nombre + " tiene cotizaciones: quedó oculto del catálogo."
+            : "Eliminamos " + p.nombre + ".");
+          return cargar();
+        }, function (error) {
+          borrar.disabled = false;
+          errorGeneral("No pudimos eliminar " + p.nombre + ": " + error.message);
+        });
       });
 
       acc.appendChild(editar);
@@ -458,15 +561,6 @@
   $("agregar").addEventListener("click", function () { abrirFormulario(-1); });
   $("cancelar").addEventListener("click", function () { ventana.close(); });
 
-  function identificador(nombre) {
-    var base = nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "producto";
-    var id = base;
-    var n = 2;
-    while (productos.some(function (p) { return p.id === id; })) { id = base + "-" + n; n++; }
-    return id;
-  }
-
   function validar() {
     var fallos = [];
     function falla(campo, mensaje, foco) { fallos.push({ campo: campo, mensaje: mensaje, foco: $(foco || campo) }); }
@@ -489,7 +583,11 @@
     var colorMal = lineas($("colores").value).filter(function (l) {
       return l.indexOf("#") !== -1 && !PATRON_COLOR.test(l);
     })[0];
-    if (colorMal) falla("colores", "Revisa \u201c" + colorMal + "\u201d: el tono va como #RRGGBB, por ejemplo Rojo #C0392B.");
+    if (colorMal) falla("colores", "Revisa “" + colorMal + "”: el tono va como #RRGGBB, por ejemplo Rojo #C0392B.");
+    else {
+      var sinTono = colores($("colores").value).filter(function (c) { return !c.hex; })[0];
+      if (sinTono) falla("colores", "Agrega el tono a “" + sinTono.nombre + "”, por ejemplo " + sinTono.nombre + " #C0392B: así el cliente lo ve en la vista previa.");
+    }
 
     if (desdeTxt || precioMTxt) {
       var desde = Number(desdeTxt);
@@ -518,7 +616,6 @@
     var nombre = $("nombre").value.trim();
     var existente = editando >= 0 ? productos[editando] : {};
     var p = Object.assign({}, existente, {
-      id: existente.id || identificador(nombre),
       nombre: nombre,
       categoria: $("categoria").value.trim(),
       minimo: Number($("minimo").value),
@@ -531,23 +628,55 @@
       modelo: $("modelo").value,
       visible: $("visible").checked
     }, camposFoto());
-    delete p.pendiente; /* ya no es un marcador de ejemplo */
 
-    if (editando >= 0) productos[editando] = p; else productos.push(p);
+    var boton = $("formulario").querySelector("button[type=submit]");
+    boton.disabled = true;
+    var nuevo = !existente.id;
+    var guardarFicha = nuevo
+      ? admin.pedir("/productos", { metodo: "POST", datos: aFicha(p) })
+      : admin.pedir("/productos/" + existente.id, { metodo: "PUT", datos: aFicha(p) });
 
-    if (!persistir()) {
-      mostrarError("guardar", "No se pudo guardar. Prueba con una foto más ligera o quítala.");
-      return;
-    }
-
-    ventana.close();
-    estado("Guardamos " + p.nombre + ".");
-    pintarLista();
-    llenarCategorias();
+    guardarFicha.then(function (r) {
+      var id = nuevo ? r.id : existente.id;
+      /* La ficha ya quedó; las fotos se suben después, una por cara */
+      return sincronizarFoto(id, "frente", p.imagen, existente.imagen || null)
+        .then(function () { return sincronizarFoto(id, "reverso", p.imagenReverso, existente.imagenReverso || null); })
+        .then(function () {
+          ventana.close();
+          estado("Guardamos " + p.nombre + ".");
+          return cargar();
+        }, function (error) {
+          mostrarError("guardar", "Guardamos los datos de " + p.nombre + ", pero no la foto: " + error.message
+            + (error.codigo === "ARCHIVO_NO_PERMITIDO" ? " Usa JPG, PNG o WebP de hasta 5 MB." : ""));
+          return cargar().then(function () {
+            editando = productos.map(function (x) { return x.id; }).indexOf(id);
+          });
+        });
+    }, function (error) {
+      if (error.codigo === "PRODUCTO_DUPLICADO") {
+        mostrarError("nombre", "Ya existe un producto con ese nombre.");
+        $("nombre").setAttribute("aria-invalid", "true");
+        $("nombre").focus();
+      } else {
+        mostrarError("guardar", "No se pudo guardar: " + error.message);
+      }
+    }).then(function () { boton.disabled = false; });
   });
 
   /* ---------- Temáticas ---------- */
-  $("tematicas").value = tematicas.join("\n");
+  /* El servidor recibe la lista completa: las que ya no aparecen se desactivan */
+  function guardarTematicas(lista, nuevosPatrones, mensaje, $estado) {
+    var cuerpo = {
+      tematicas: lista.map(function (t) {
+        return { nombre: t, motivo: nuevosPatrones[t] ? nuevosPatrones[t].motivo : null };
+      })
+    };
+    return admin.pedir("/tematicas", { metodo: "PUT", datos: cuerpo }).then(function () {
+      return cargar().then(function () { $estado.textContent = mensaje; });
+    }, function (error) {
+      $estado.textContent = "No pudimos guardar: " + error.message;
+    });
+  }
 
   $("guardar-tematicas").addEventListener("click", function () {
     mostrarError("tematicas", "");
@@ -556,51 +685,14 @@
       mostrarError("tematicas", "“" + LIBRE + "” se agrega sola; quítala de la lista.");
       return;
     }
-    tematicas = lista;
-    $("tematicas").value = tematicas.join("\n");
-    if (persistir()) estado("Guardamos " + (tematicas.length === 1 ? "1 temática." : tematicas.length + " temáticas."));
-    pintarPatrones();
+    guardarTematicas(lista, patrones,
+      "Guardamos " + (lista.length === 1 ? "1 temática." : lista.length + " temáticas."), $("estado"));
   });
 
   /* ---------- Patrón de cada temática ---------- */
-  /* Reduce la imagen conservando la transparencia (PNG) */
-  function reducirPatron(archivo) {
-    return new Promise(function (resolver, rechazar) {
-      var lector = new FileReader();
-      lector.onerror = function () { rechazar(new Error("lectura")); };
-      lector.onload = function () {
-        var img = new Image();
-        img.onerror = function () { rechazar(new Error("imagen")); };
-        img.onload = function () {
-          var escala = Math.min(1, MAX_LADO_PATRON / Math.max(img.width, img.height));
-          var lienzo = document.createElement("canvas");
-          lienzo.width = Math.max(1, Math.round(img.width * escala));
-          lienzo.height = Math.max(1, Math.round(img.height * escala));
-          lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
-          resolver(lienzo.toDataURL("image/png"));
-        };
-        img.src = lector.result;
-      };
-      lector.readAsDataURL(archivo);
-    });
-  }
-
-  function guardarPatron(tematica, valor, mensaje) {
-    var anterior = patrones[tematica];
-    if (valor) patrones[tematica] = valor; else delete patrones[tematica];
-    if (!persistir()) {
-      if (anterior) patrones[tematica] = anterior; else delete patrones[tematica];
-      return;
-    }
-    $("estado-patrones").textContent = mensaje;
-    pintarPatrones();
-  }
-
   function pintarPatrones() {
     var lista = $("patrones");
     lista.textContent = "";
-    /* Solo se conservan los patrones de temáticas que siguen existiendo */
-    Object.keys(patrones).forEach(function (t) { if (tematicas.indexOf(t) === -1) delete patrones[t]; });
     if (!tematicas.length) {
       lista.appendChild(crear("li", "ayuda", "Agrega temáticas en la lista de arriba para asignarles un patrón."));
       return;
@@ -624,54 +716,19 @@
       sel.id = idSel;
       sel.appendChild(new Option("Sin patrón", ""));
       datos.vistaPrevia.MOTIVOS.forEach(function (m) { sel.appendChild(new Option(m.nombre, m.id)); });
-      if (actual && actual.imagen) sel.appendChild(new Option("Imagen propia", "__imagen"));
-      sel.value = actual ? (actual.imagen ? "__imagen" : actual.motivo) : "";
+      sel.value = actual && actual.motivo ? actual.motivo : "";
       sel.addEventListener("change", function () {
-        if (sel.value === "__imagen") return;
-        guardarPatron(t, sel.value ? { motivo: sel.value } : null,
-          sel.value ? "Guardamos el patrón de " + t + "." : "Quitamos el patrón de " + t + ".");
+        var copia = Object.assign({}, patrones);
+        if (sel.value) copia[t] = { motivo: sel.value }; else delete copia[t];
+        sel.disabled = true;
+        guardarTematicas(tematicas, copia,
+          sel.value ? "Guardamos el patrón de " + t + "." : "Quitamos el patrón de " + t + ".", $("estado-patrones"));
       });
       info.appendChild(sel);
       li.appendChild(info);
-
-      var acciones = crear("div", "patron-fila__acciones");
-      var idArchivo = "patron-archivo-" + i;
-      var archivo = document.createElement("input");
-      archivo.type = "file";
-      archivo.accept = "image/*";
-      archivo.id = idArchivo;
-      archivo.className = "solo-lectores";
-      var subir = crear("label", "chip", actual && actual.imagen ? "Cambiar imagen" : "Subir imagen");
-      subir.htmlFor = idArchivo;
-      archivo.addEventListener("change", function () {
-        var f = archivo.files[0];
-        if (!f) return;
-        if (f.type.indexOf("image/") !== 0) {
-          $("estado-patrones").textContent = "El archivo debe ser una imagen (PNG, JPG, etc.).";
-          return;
-        }
-        reducirPatron(f).then(function (data) {
-          guardarPatron(t, { imagen: data }, "Guardamos la imagen de patrón de " + t + ".");
-        }, function () {
-          $("estado-patrones").textContent = "No pudimos leer esa imagen. Prueba con otra.";
-        });
-      });
-      acciones.appendChild(archivo);
-      acciones.appendChild(subir);
-      li.appendChild(acciones);
-
       lista.appendChild(li);
     });
   }
-  pintarPatrones();
 
-  /* ---------- Restaurar ---------- */
-  $("restaurar").addEventListener("click", function () {
-    if (!window.confirm("¿Restaurar el catálogo de ejemplo? Se perderán los productos, fotos y temáticas que agregaste.")) return;
-    datos.catalogo.restaurar();
-    window.location.reload();
-  });
-
-  llenarCategorias();
-  pintarLista();
-})();
+  cargar();
+});
