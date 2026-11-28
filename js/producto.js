@@ -1,7 +1,7 @@
 /* Vista 2: Producto y personalización */
-(function () {
+window.LooArt.alCargarCatalogo(function () {
   var datos = window.LooArt;
-  var carrito = datos.carrito;
+  var borrador = datos.borrador;
 
   var LIBRE = "Otra (libre)";
   var MAX_IMAGEN = 800 * 1024; /* 800 KB */
@@ -10,7 +10,7 @@
   var producto = datos.productos.filter(function (p) { return p.id === params.get("id") && p.visible !== false; })[0];
   var uidEditar = params.get("editar");
   var previo = uidEditar
-    ? carrito.leer().filter(function (i) { return i.uid === uidEditar; })[0]
+    ? borrador.leer().filter(function (i) { return i.uid === uidEditar; })[0]
     : null;
 
   var imagen = previo && previo.imagen ? previo.imagen : null; /* { nombre, data } */
@@ -19,7 +19,7 @@
 
   function piezas(n) { return n === 1 ? "1 pieza" : n + " piezas"; }
 
-  function pintarConteo() { $("conteo").textContent = carrito.contar(); }
+  function pintarConteo() { $("conteo").textContent = borrador.contar(); }
 
   /* ---------- Producto no encontrado ---------- */
   if (!producto) {
@@ -191,10 +191,6 @@
     return v < 0.38 ? menor : v > 0.62 ? mayor : "Centro";
   }
 
-  /* Termos y tazas en 3D: el diseño se puede mover alrededor del cuerpo */
-  var gira3d = (producto.modelo === "termo" || producto.modelo === "taza") &&
-    !!(window.LooArt.visor3d && window.LooArt.visor3d.disponible());
-
   function pintarColocacion() {
     var d = disenoActual();
     var hayTexto = !!$("texto").value.trim();
@@ -205,9 +201,10 @@
     $("ayuda-colocacion").hidden = !imagen;
     $("ajustes-repetida").hidden = !imagen || d.modo !== "repetida";
     $("ajustes-centro").hidden = imagen ? d.modo !== "centro" : false;
-    $("ajuste-angulo").hidden = !gira3d;
-    /* En termos y tazas lo horizontal se mueve con "Posición alrededor del producto" */
-    $("ajuste-posx").hidden = gira3d;
+    /* En termos y tazas la posición horizontal mueve el diseño alrededor del cuerpo
+     * (de lado a lado del frente), igual que en los demás productos. */
+    $("ajuste-angulo").hidden = true;
+    $("ajuste-posx").hidden = false;
     $("g-lado").hidden = !conReverso || (!imagen && !hayTexto);
     $("pista-arrastre").hidden = !vista.arrastrable;
     $("valor-posx").textContent = textoPos(d.posX, "Izquierda", "Derecha") + " · " + Math.round(d.posX * 100) + " %";
@@ -230,7 +227,7 @@
     $("separacion").setAttribute("aria-valuetext", $("valor-separacion").textContent);
   }
 
-  /* Al editar un producto del carrito, se recupera cómo estaba colocada la imagen */
+  /* Al editar un producto de la cotización en curso, se recupera cómo estaba colocada la imagen */
   if (previo && previo.diseno) {
     var dPrevio = VP.normalizarDiseno(previo.diseno);
     var radio = document.querySelector('input[name="colocacion"][value="' + dPrevio.modo + '"]');
@@ -288,8 +285,9 @@
     mostrarError("imagen", "");
     if (!archivo) return;
 
-    if (archivo.type.indexOf("image/") !== 0) {
-      mostrarError("imagen", "El archivo debe ser una imagen (JPG, PNG, etc.).");
+    /* Los mismos formatos que acepta el servidor (revisa los bytes reales) */
+    if (["image/jpeg", "image/png", "image/webp"].indexOf(archivo.type) === -1) {
+      mostrarError("imagen", "La imagen debe ser JPG, PNG o WebP.");
       this.value = "";
       return;
     }
@@ -388,29 +386,29 @@
       texto: $("texto").value.trim(),
       descripcion: $("descripcion").value.trim(),
       imagen: imagen,
-      /* Cómo se coloca la imagen; viaja al carrito, al folio y al panel */
+      /* Cómo se coloca la imagen; viaja a la cotización, al folio y al panel */
       diseno: imagen || $("texto").value.trim() ? disenoActual() : null
     };
 
-    var items = carrito.leer();
+    var items = borrador.leer();
     var posicion = -1;
     items.forEach(function (it, i) { if (previo && it.uid === previo.uid) posicion = i; });
     if (posicion >= 0) items[posicion] = item; else items.push(item);
 
-    if (!carrito.guardar(items)) {
-      mostrarError("guardar", "No pudimos guardar tu carrito en este navegador. Quita la imagen de referencia e inténtalo de nuevo.");
+    if (!borrador.guardar(items)) {
+      mostrarError("guardar", "No pudimos guardar tu cotización en este navegador. Quita la imagen de referencia e inténtalo de nuevo.");
       return;
     }
 
     pintarConteo();
     $("vista").hidden = true;
     $("confirmacion-titulo").textContent = previo
-      ? "Actualizamos " + producto.nombre + " en tu carrito"
-      : "Agregamos " + producto.nombre + " a tu carrito";
+      ? "Actualizamos " + producto.nombre + " en tu cotización"
+      : "Agregamos " + producto.nombre + " a tu cotización";
     $("confirmacion").hidden = false;
     $("confirmacion-titulo").focus();
     window.scrollTo(0, 0);
   });
 
   pintarConteo();
-})();
+});
