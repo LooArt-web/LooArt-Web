@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Sin ícono de pestaña hasta tener el logo autorizado (evita que el navegador muestre uno ajeno) -->
+  <link rel="icon" href="data:,">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Usuarios | Admin LooArt</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+
+  <header id="cabecera"></header>
+
+  <main class="contenedor contenedor--ancho admin" id="principal" hidden>
+    <div class="admin__titulo">
+      <div>
+        <h1>Usuarios del panel</h1>
+        <p class="admin__subtitulo">Administrador y Soporte técnico tienen los mismos permisos; Soporte técnico además ve el diagnóstico del servidor.</p>
+      </div>
+    </div>
+
+    <p class="aviso-admin" id="aviso" role="status" hidden></p>
+    <p class="error" id="error-general" role="alert" hidden></p>
+
+    <div class="tablero">
+      <section class="tarjeta-panel tarjeta-panel--ancha" aria-labelledby="t-usuarios">
+        <h2 id="t-usuarios">Cuentas</h2>
+        <p class="tarjeta-panel__nota">Tras 5 contraseñas equivocadas la cuenta se bloquea 15 minutos; aquí puedes desbloquearla antes. Una cuenta desactivada no puede entrar, pero conserva su historial.</p>
+        <div class="tabla-envoltura">
+          <table class="tabla tabla--tarjetas">
+            <thead>
+              <tr>
+                <th scope="col">Usuario</th>
+                <th scope="col">Nombre y correo</th>
+                <th scope="col">Rol</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Último acceso</th>
+                <th scope="col"><span class="solo-lectores">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="usuarios"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="tarjeta-panel tarjeta-panel--ancha" aria-labelledby="t-alta">
+        <form class="formulario-admin alta-usuario" id="alta" novalidate>
+          <h2 id="t-alta">Agregar usuario</h2>
+          <p class="tarjeta-panel__nota">La contraseña es temporal: compártela por un medio seguro (en persona o por llamada, no por correo). La persona deberá cambiarla la primera vez que entre.</p>
+          <div class="alta-usuario__campos">
+            <div class="campo">
+              <label for="nuevo-usuario">Usuario</label>
+              <input id="nuevo-usuario" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" aria-describedby="ayuda-usuario">
+              <p class="ayuda" id="ayuda-usuario">De 3 a 30 caracteres: letras sin acentos, números, punto, guion o guion bajo.</p>
+            </div>
+            <div class="campo">
+              <label for="nuevo-nombre">Nombre</label>
+              <input id="nuevo-nombre" type="text" autocomplete="off" maxlength="120">
+            </div>
+            <div class="campo">
+              <label for="nuevo-correo">Correo</label>
+              <input id="nuevo-correo" type="email" autocomplete="off" maxlength="150">
+            </div>
+            <div class="campo">
+              <label for="nuevo-rol">Rol</label>
+              <select id="nuevo-rol">
+                <option value="ADMINISTRADOR">Administrador</option>
+                <option value="SUPERUSUARIO">Soporte técnico</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="nueva-temporal">Contraseña temporal</label>
+              <input id="nueva-temporal" type="password" autocomplete="new-password" maxlength="128" aria-describedby="ayuda-temporal">
+              <p class="ayuda" id="ayuda-temporal">De 12 a 128 caracteres y sin contener el usuario. Una frase de varias palabras es fácil de recordar y difícil de adivinar.</p>
+            </div>
+          </div>
+          <p class="error" id="error-alta" role="alert" hidden></p>
+          <div><button class="btn btn--chico" type="submit" id="agregar">Agregar usuario</button></div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <dialog class="ventana" id="ventana-editar" aria-labelledby="titulo-editar">
+    <form class="ventana__cuerpo formulario-admin" id="form-editar" novalidate>
+      <h2 id="titulo-editar">Editar usuario</h2>
+      <div class="campo">
+        <label for="editar-nombre">Nombre</label>
+        <input id="editar-nombre" type="text" maxlength="120">
+      </div>
+      <div class="campo">
+        <label for="editar-correo">Correo</label>
+        <input id="editar-correo" type="email" maxlength="150">
+      </div>
+      <div class="campo">
+        <label for="editar-rol">Rol</label>
+        <select id="editar-rol">
+          <option value="ADMINISTRADOR">Administrador</option>
+          <option value="SUPERUSUARIO">Soporte técnico</option>
+        </select>
+      </div>
+      <p class="error" id="error-editar" role="alert" hidden></p>
+      <div class="ventana__pie">
+        <button class="btn btn--secundario btn--chico" type="button" id="cancelar-editar">Cancelar</button>
+        <button class="btn btn--chico" type="submit">Guardar cambios</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="ventana" id="ventana-temporal" aria-labelledby="titulo-temporal">
+    <form class="ventana__cuerpo formulario-admin" id="form-temporal" novalidate>
+      <h2 id="titulo-temporal">Nueva contraseña temporal</h2>
+      <p class="ayuda">Cierra las sesiones abiertas de esta cuenta. La persona deberá cambiarla al entrar.</p>
+      <div class="campo">
+        <label for="temporal">Contraseña temporal (12 a 128 caracteres)</label>
+        <input id="temporal" type="password" autocomplete="new-password" maxlength="128">
+      </div>
+      <p class="error" id="error-temporal" role="alert" hidden></p>
+      <div class="ventana__pie">
+        <button class="btn btn--secundario btn--chico" type="button" id="cancelar-temporal">Cancelar</button>
+        <button class="btn btn--chico" type="submit">Guardar contraseña</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/admin/sesion.js"></script>
+  <script src="../js/admin/usuarios.js"></script>
+</body>
+</html>

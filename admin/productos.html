@@ -26,7 +26,7 @@
       <button class="btn btn--chico" type="button" id="agregar">Agregar producto</button>
     </div>
 
-    <p class="aviso-admin">Los cambios se guardan en este navegador. Mientras el sitio no tenga servidor, solo se ven en el mismo navegador donde los hiciste. Para que un producto no aparezca por temporada, usa “Ocultar” en lugar de eliminarlo.</p>
+    <p class="aviso-admin">Los cambios se guardan en el servidor y se ven en el sitio público al recargarlo. Para que un producto no aparezca por temporada, usa “Ocultar” en lugar de eliminarlo.</p>
     <p class="error" id="error-general" role="alert" hidden></p>
     <p class="ayuda" id="estado" role="status"></p>
 
@@ -44,17 +44,12 @@
 
       <div class="patrones-tematica">
         <h3>Patrón de cada temática</h3>
-        <p class="ayuda">El patrón se pinta en la vista previa del producto y en las opciones de temática que ve el cliente. Elige un motivo o sube una imagen (de preferencia PNG con fondo transparente). Los cambios se guardan al momento.</p>
+        <p class="ayuda">El patrón se pinta en la vista previa del producto y en las opciones de temática que ve el cliente. Elige un motivo; el cambio se guarda al momento.</p>
         <ul class="patrones" id="patrones"></ul>
         <p class="ayuda" id="estado-patrones" role="status"></p>
       </div>
     </section>
 
-    <section class="ventana__bloque" aria-labelledby="titulo-restaurar">
-      <h2 id="titulo-restaurar">Restaurar catálogo de ejemplo</h2>
-      <p class="ayuda">Descarta todos los cambios de productos y temáticas y vuelve a los datos de ejemplo. No afecta a las cotizaciones.</p>
-      <div><button class="btn btn--peligro btn--chico" type="button" id="restaurar">Restaurar catálogo</button></div>
-    </section>
   </main>
 
   <dialog class="ventana" id="ventana-producto" aria-labelledby="titulo-ventana">
@@ -158,8 +153,7 @@
     </form>
   </dialog>
 
-  <script src="../js/data/productos.js"></script>
-  <script src="../js/almacen-catalogo.js"></script>
+  <script src="../js/api.js"></script>
   <script src="../js/precios.js"></script>
   <script src="../js/vista-previa.js"></script>
   <script src="../js/recorte.js"></script>
