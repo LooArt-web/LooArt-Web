@@ -30,7 +30,8 @@ window.LooArt.mapeo = (function () {
     var rangos = variantes.length ? variantes[0].precios : [];
     var soloUnica = variantes.length === 1 && variantes[0].nombre === "Única";
     var minimo = variantes.reduce(function (m, v) { return Math.min(m, v.minimo); }, Infinity);
-    return {
+    var reverso = (d.galeria || []).filter(function (g) { return g.tipo === "IMAGEN" && g.cara === "reverso"; })[0];
+    var producto = {
       id: String(d.id),
       nombre: d.nombre,
       descripcion: d.descripcion || "",
@@ -43,8 +44,15 @@ window.LooArt.mapeo = (function () {
       presentaciones: soloUnica ? [] : variantes.map(function (v) { return v.nombre; }),
       precio: rangos.length ? Number(rangos[0].precioUnitario) : 0,
       mayoreo: rangos.length > 1 ? { desde: rangos[1].desde, precio: Number(rangos[1].precioUnitario) } : null,
+      imagenReverso: reverso ? reverso.url : null,
       variantes: variantes
     };
+    /* Geometría de la foto recortada en el panel (zonas, tamaños, borde): campos imagen* */
+    var r = d.recorte && typeof d.recorte === "object" ? d.recorte : {};
+    Object.keys(r).forEach(function (k) {
+      if (/^imagen[A-Z]/.test(k) && k !== "imagenReverso") producto[k] = r[k];
+    });
+    return producto;
   }
 
   function varianteDe(producto, presentacion) {

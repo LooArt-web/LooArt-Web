@@ -46,7 +46,7 @@ window.LooArt.api = (function () {
   }
 
   /*
-   * `como`: "json" (por defecto) o "blob".
+   * `como`: "json" (por defecto), "blob" o "vacio" (204 sin cuerpo).
    * Solo las lecturas (GET) se reintentan mientras el servidor despierta. Un POST
    * nunca se repite solo: el proxy también responde SERVIDOR_DESPERTANDO si la
    * conexión se corta después de que la app ya guardó, y repetirlo duplicaría la
@@ -61,6 +61,7 @@ window.LooArt.api = (function () {
         var esJson = (r.headers.get("content-type") || "").indexOf("application/json") !== -1;
         if (r.ok) {
           mostrarAviso("");
+          if (r.status === 204 || como === "vacio") return null;
           return como === "blob" ? r.blob() : r.json();
         }
         return (esJson ? r.json() : Promise.resolve(null)).catch(function () { return null; }).then(function (cuerpo) {
