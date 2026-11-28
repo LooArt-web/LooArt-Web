@@ -1,12 +1,15 @@
-/* Vista 4: Folio, mensaje de WhatsApp y PDF */
+/*
+ * Vista 4: Folio, mensaje de WhatsApp y PDF.
+ *
+ * La cotización vive en el servidor y se abre con su token (folio.html?t=…),
+ * el mismo enlace que va en el mensaje de WhatsApp. Folio, precios y total los
+ * calcula el servidor; el enlace de WhatsApp y el PDF también los arma él
+ * (el número del negocio no está en el sitio).
+ */
 (function () {
-  var datos = window.LooArt;
-  var cotizaciones = datos.cotizaciones;
-  var precios = datos.precios;
-  var config = datos.config;
-
-  var LIBRE = "Otra (libre)";
-  var MAX_IDEA_WHATSAPP = 150; /* la idea completa va en el PDF */
+  var L = window.LooArt;
+  var api = L.api;
+  var precios = L.precios;
 
   function $(id) { return document.getElementById(id); }
 
@@ -17,176 +20,137 @@
     return el;
   }
 
-  var folio = new URLSearchParams(window.location.search).get("folio");
-  var c = folio ? cotizaciones.buscar(folio) : null;
-
-  if (!c) {
+  /* El token se toma de ?t=; los enlaces viejos con ?folio= se buscan en este navegador */
+  var params = new URLSearchParams(window.location.search);
+  var token = params.get("t");
+  if (!token && params.get("folio")) {
+    var local = L.cotizaciones.buscar(params.get("folio"));
+    token = local && local.token;
+  }
+  if (!token || !/^[A-Za-z0-9_-]{32}$/.test(token)) {
     $("no-encontrado").hidden = false;
     return;
   }
+  var base = "/cotizaciones/" + token;
 
-  var fecha = cotizaciones.formatoFecha;
+  function money(texto) { return precios.formato(Number(texto)); }
 
-  function money(n) { return precios.formato(n); }
+  /* "2026-11-28 13:40:05" o "2026-12-28" → 28 nov 2026 (fecha de México, sin corrimiento) */
+  function fecha(texto) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto || "");
+    if (!m) return "—";
+    var d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12));
+    return new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
+  }
 
-  /* Especificaciones de un producto como pares [etiqueta, valor] */
-  function especificaciones(it, recortarIdea) {
+  function especificaciones(r) {
     var lista = [];
-    if (it.presentacion) lista.push(["Presentación", it.presentacion]);
-    if (it.color) lista.push(["Color", it.color]);
-    if (it.tematica) lista.push(["Temática", it.tematica === LIBRE ? "Libre: " + it.tematicaLibre : it.tematica]);
-    if (it.texto) lista.push(["Texto en el producto", it.texto]);
-    if (it.descripcion) {
-      var idea = it.descripcion;
-      if (recortarIdea && idea.length > MAX_IDEA_WHATSAPP) idea = idea.slice(0, MAX_IDEA_WHATSAPP).trim() + "…";
-      lista.push(["Idea", idea]);
-    }
-    if (it.imagen && it.imagen.nombre) lista.push(["Imagen de referencia", it.imagen.nombre]);
-    if (it.imagen && it.diseno && window.LooArt.vistaPrevia) {
-      lista.push(["Colocación de la imagen", window.LooArt.vistaPrevia.describirDiseno(it.diseno)]);
+    var p = r.personalizacion || {};
+    if (r.variante && r.variante !== "Única") lista.push(["Presentación", r.variante]);
+    if (p.color) lista.push(["Color", p.color]);
+    if (p.tematica) lista.push(["Temática", p.tematica]);
+    if (p.tema) lista.push(["Temática", "Libre: " + p.tema]);
+    if (p.texto) lista.push(["Texto en el producto", p.texto]);
+    if (p.descripcion) lista.push(["Idea", p.descripcion]);
+    if (p.tieneImagen) lista.push(["Imagen de referencia", "incluida"]);
+    if (p.diseno && (p.tieneImagen || p.texto) && L.vistaPrevia) {
+      lista.push(["Colocación", L.vistaPrevia.describirDiseno(p.diseno)]);
     }
     return lista;
   }
 
-  /* ---------- Pantalla ---------- */
-  $("vista").hidden = false;
-  document.title = "Cotización " + c.folio + " | LooArt";
-  $("aviso-demo").hidden = !c.preciosDeEjemplo;
-  $("folio").textContent = c.folio;
-  $("emision").textContent = fecha(c.emision);
-  $("vence").textContent = fecha(c.vence);
-  $("cuantos").textContent = c.items.length;
-  $("total").textContent = money(c.total);
+  function pintar(c) {
+    $("vista").hidden = false;
+    document.title = "Cotización " + c.folio + " | LooArt";
+    $("aviso-demo").hidden = !L.mapeo.esDemostracion(c.renglones.map(function (r) { return { nombre: r.producto }; }));
+    $("folio").textContent = c.folio;
+    $("emision").textContent = fecha(c.fechaEmision);
+    $("vence").textContent = fecha(c.fechaVencimiento);
+    $("cuantos").textContent = c.renglones.length;
+    $("total").textContent = money(c.total);
 
-  c.items.forEach(function (it) {
-    var li = crear("li", "linea");
-    var cab = crear("div", "linea__cabecera");
-    cab.appendChild(crear("span", "", it.nombre + " × " + it.cantidad));
-    cab.appendChild(crear("span", "", money(it.subtotal)));
-    li.appendChild(cab);
-
-    var precio = money(it.precioUnitario) + " c/u" + (it.mayoreo ? " · precio de mayoreo" : "");
-    li.appendChild(crear("p", "linea__detalle", precio));
-
-    var specs = especificaciones(it, false).map(function (e) { return e[0] + ": " + e[1]; }).join(" · ");
-    if (specs) li.appendChild(crear("p", "linea__detalle", specs));
-    $("lineas").appendChild(li);
-  });
-
-  $("titulo").focus();
-
-  /* ---------- Copiar folio ---------- */
-  $("copiar").addEventListener("click", function () {
-    var aviso = $("estado-copia");
-    var texto = "Folio copiado: " + c.folio;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(c.folio).then(
-        function () { aviso.textContent = texto; $("copiar").textContent = "Folio copiado"; },
-        function () { aviso.textContent = "No se pudo copiar. Escríbelo a mano: " + c.folio; }
-      );
-    } else {
-      aviso.textContent = "No se pudo copiar. Escríbelo a mano: " + c.folio;
-    }
-  });
-
-  /* ---------- WhatsApp ---------- */
-  function mensajeWhatsApp() {
-    var l = [];
-    l.push("Hola, LooArt. Quiero continuar con mi cotización.");
-    l.push("");
-    l.push("*Folio: " + c.folio + "*");
-    l.push("Emitida: " + fecha(c.emision) + " · Vence: " + fecha(c.vence));
-    l.push("");
-    l.push("*Datos de contacto*");
-    l.push("Nombre: " + c.cliente.nombre);
-    l.push("Celular: " + c.cliente.celular);
-    l.push("Correo: " + c.cliente.correo);
-    l.push("C.P.: " + c.cliente.cp);
-    l.push("");
-    l.push("*Productos*");
-    c.items.forEach(function (it, i) {
-      l.push((i + 1) + ". " + it.nombre + " × " + it.cantidad + " — " + money(it.subtotal) + (it.mayoreo ? " (mayoreo)" : ""));
-      especificaciones(it, true).forEach(function (e) { l.push("   • " + e[0] + ": " + e[1]); });
+    c.renglones.forEach(function (r) {
+      var li = crear("li", "linea");
+      var cab = crear("div", "linea__cabecera");
+      cab.appendChild(crear("span", "", r.producto + " × " + r.cantidad));
+      cab.appendChild(crear("span", "", money(r.subtotal)));
+      li.appendChild(cab);
+      li.appendChild(crear("p", "linea__detalle", money(r.precioUnitario) + " c/u"));
+      var specs = especificaciones(r).map(function (e) { return e[0] + ": " + e[1]; }).join(" · ");
+      if (specs) li.appendChild(crear("p", "linea__detalle", specs));
+      $("lineas").appendChild(li);
     });
-    l.push("");
-    l.push("*Total estimado: " + money(c.total) + " MXN* (envío aparte)");
-    if (c.preciosDeEjemplo) l.push("_Precios de ejemplo (demostración)_");
-    return l.join("\n");
+    $("titulo").focus();
+
+    /* ---------- Copiar folio ---------- */
+    $("copiar").addEventListener("click", function () {
+      var aviso = $("estado-copia");
+      function fallo() { aviso.textContent = "No se pudo copiar. Escríbelo a mano: " + c.folio; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(c.folio).then(function () {
+          aviso.textContent = "Folio copiado: " + c.folio;
+          $("copiar").textContent = "Folio copiado";
+        }, fallo);
+      } else {
+        fallo();
+      }
+    });
   }
 
-  $("whatsapp").href = "https://wa.me/" + (config.whatsapp || "") + "?text=" + encodeURIComponent(mensajeWhatsApp());
+  /* ---------- WhatsApp: el servidor arma el texto y el enlace con el número del negocio ---------- */
+  var whatsapp = $("whatsapp");
+  whatsapp.setAttribute("aria-disabled", "true");
+  whatsapp.addEventListener("click", function (e) {
+    if (whatsapp.getAttribute("aria-disabled") === "true") e.preventDefault();
+  });
 
-  /* ---------- PDF (impresión del navegador) ---------- */
-  function construirDocumento() {
-    var doc = crear("div", "doc");
-
-    var enc = crear("div", "doc__encabezado");
-    var marca = crear("div", "doc__marca", "Loo");
-    marca.appendChild(crear("span", "", "Art"));
-    enc.appendChild(marca);
-    var info = crear("div", "doc__folio");
-    info.appendChild(crear("span", "", "Cotización"));
-    info.appendChild(crear("strong", "", c.folio));
-    info.appendChild(crear("span", "", "Emitida: " + fecha(c.emision)));
-    info.appendChild(document.createElement("br"));
-    info.appendChild(crear("span", "", "Vence: " + fecha(c.vence)));
-    enc.appendChild(info);
-    doc.appendChild(enc);
-
-    doc.appendChild(crear("h2", "", "Datos del cliente"));
-    doc.appendChild(crear("p", "", "Nombre: " + c.cliente.nombre));
-    doc.appendChild(crear("p", "", "Celular: " + c.cliente.celular));
-    doc.appendChild(crear("p", "", "Correo: " + c.cliente.correo));
-    doc.appendChild(crear("p", "", "Código postal: " + c.cliente.cp));
-
-    doc.appendChild(crear("h2", "", "Productos"));
-    var tabla = crear("table", "doc__tabla");
-    var cabeza = document.createElement("thead");
-    var filaCab = document.createElement("tr");
-    ["Producto", "Cant.", "P. unitario", "Subtotal"].forEach(function (t, i) {
-      filaCab.appendChild(crear("th", i ? "num" : "", t));
+  function prepararWhatsapp() {
+    return api.pedir(base + "/mensaje-whatsapp").then(function (m) {
+      if (!/^https:\/\/wa\.me\//.test(m.enlace)) throw new Error("Enlace inesperado");
+      whatsapp.href = m.enlace;
+      whatsapp.removeAttribute("aria-disabled");
+    }, function () {
+      $("error-acciones").textContent = "No pudimos preparar el mensaje de WhatsApp. Recarga la página para intentarlo de nuevo.";
+      $("error-acciones").hidden = false;
     });
-    cabeza.appendChild(filaCab);
-    tabla.appendChild(cabeza);
-
-    var cuerpo = document.createElement("tbody");
-    c.items.forEach(function (it) {
-      var fila = document.createElement("tr");
-      var celda = document.createElement("td");
-      celda.appendChild(crear("strong", "", it.nombre));
-      especificaciones(it, false).forEach(function (e) {
-        celda.appendChild(crear("div", "doc__spec", e[0] + ": " + e[1]));
-      });
-      fila.appendChild(celda);
-      fila.appendChild(crear("td", "num", String(it.cantidad)));
-      fila.appendChild(crear("td", "num", money(it.precioUnitario) + (it.mayoreo ? " (mayoreo)" : "")));
-      fila.appendChild(crear("td", "num", money(it.subtotal)));
-      cuerpo.appendChild(fila);
-    });
-    tabla.appendChild(cuerpo);
-    doc.appendChild(tabla);
-
-    doc.appendChild(crear("p", "doc__total", "Total estimado: " + money(c.total) + " MXN"));
-
-    var notas = crear("div", "doc__notas");
-    notas.appendChild(crear("p", "", "Cotización válida hasta el " + fecha(c.vence) + "."));
-    notas.appendChild(crear("p", "", "El costo de envío no está incluido: es adicional y se calcula por WhatsApp al generar la orden."));
-    notas.appendChild(crear("p", "", "Precio estimado, sujeto a confirmación por el negocio."));
-    if (c.preciosDeEjemplo) notas.appendChild(crear("p", "", "Precios de ejemplo para demostración."));
-    doc.appendChild(notas);
-
-    return doc;
   }
 
-  $("documento").appendChild(construirDocumento());
-
+  /* ---------- PDF generado por el servidor ---------- */
   $("pdf").addEventListener("click", function () {
-    var tituloOriginal = document.title;
-    document.title = "Cotizacion-" + c.folio; /* nombre sugerido del archivo PDF */
-    window.addEventListener("afterprint", function restaurar() {
-      document.title = tituloOriginal;
-      window.removeEventListener("afterprint", restaurar);
+    var boton = this;
+    var texto = boton.textContent;
+    boton.disabled = true;
+    boton.textContent = "Preparando PDF…";
+    $("error-acciones").hidden = true;
+    api.pedir(base + "/pdf", {}, "blob").then(function (archivo) {
+      var url = URL.createObjectURL(archivo);
+      var a = crear("a");
+      a.href = url;
+      a.download = "Cotizacion-" + $("folio").textContent + ".pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    }, function (error) {
+      $("error-acciones").textContent = error.message;
+      $("error-acciones").hidden = false;
+    }).then(function () {
+      boton.disabled = false;
+      boton.textContent = texto;
     });
-    window.print();
+  });
+
+  api.pedir(base).then(function (c) {
+    pintar(c);
+    return prepararWhatsapp();
+  }, function (error) {
+    if (error.estado === 404) {
+      $("no-encontrado").hidden = false;
+      return;
+    }
+    var aviso = $("no-encontrado");
+    aviso.querySelector("h1").textContent = "No pudimos abrir tu cotización";
+    aviso.querySelector("p").textContent = error.message + " Tu folio no se perdió: vuelve a abrir este enlace en unos minutos.";
+    aviso.hidden = false;
   });
 })();
