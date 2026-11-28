@@ -1,12 +1,11 @@
 /* Panel: reportes por fecha y producto, con descarga en CSV */
-(function () {
+window.LooArt.admin.alEntrar("reportes", function () {
   var datos = window.LooArt;
-  var admin = datos.admin;
-  var cot = datos.cotizaciones;
+  var cot = datos.panel;
   var precios = datos.precios;
 
-  if (!admin.requerir()) return;
-  admin.pintarCabecera("reportes");
+  /* Las cotizaciones vienen del servidor; todo lo demás se calcula aquí */
+  cot.cotizaciones().then(function (cotizaciones) {
 
   function $(id) { return document.getElementById(id); }
   function dosDigitos(n) { return String(n).padStart(2, "0"); }
@@ -30,7 +29,6 @@
   function redondear(n) { return Math.round(n * 100) / 100; }
 
   /* ---------- Filtros ---------- */
-  var cotizaciones = cot.leerLocales();
 
   var nombres = [];
   cotizaciones.forEach(function (c) {
@@ -153,7 +151,7 @@
     var texto = [cabecera].concat(filas).map(function (f) { return f.map(celdaCSV).join(","); }).join("\r\n");
 
     /* BOM para que Excel respete los acentos */
-    var blob = new Blob(["\uFEFF" + texto], { type: "text/csv;charset=utf-8" });
+    var blob = new Blob([String.fromCharCode(0xfeff) + texto], { type: "text/csv;charset=utf-8" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
@@ -171,4 +169,11 @@
 
   ultimos30();
   pintar();
-})();
+  }, function (e) {
+    var aviso = document.createElement("p");
+    aviso.className = "aviso-admin";
+    aviso.setAttribute("role", "alert");
+    aviso.textContent = e.message;
+    document.querySelector("main").prepend(aviso);
+  });
+});
