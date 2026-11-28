@@ -30,7 +30,7 @@
   function redondear(n) { return Math.round(n * 100) / 100; }
 
   /* ---------- Filtros ---------- */
-  var cotizaciones = cot.leer();
+  var cotizaciones = cot.leerLocales();
 
   var nombres = [];
   cotizaciones.forEach(function (c) {
