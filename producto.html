@@ -19,7 +19,7 @@
 
   <header class="contenedor cabecera">
     <a class="logo" href="index.html" aria-label="LooArt, ir al catálogo">Loo<span>Art</span></a>
-    <a class="chip chip--activo" href="cotizacion.html">Mi carrito (<span id="conteo">0</span>)</a>
+    <a class="chip chip--activo" href="cotizacion.html">Mi cotización (<span id="conteo">0</span>)</a>
   </header>
 
   <main class="contenedor producto">
@@ -98,7 +98,7 @@
 
           <div class="campo">
             <span class="etiqueta">Imagen de referencia <span class="opcional">(opcional)</span></span>
-            <input class="solo-lectores" id="imagen" type="file" accept="image/*" aria-describedby="imagen-estado error-imagen">
+            <input class="solo-lectores" id="imagen" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="imagen-estado error-imagen">
             <div class="imagen">
               <label class="btn btn--secundario" for="imagen">Subir imagen</label>
               <button class="chip" type="button" id="quitar-imagen" hidden>Quitar imagen</button>
@@ -178,7 +178,7 @@
           </fieldset>
 
           <p class="error" id="error-guardar" role="alert" hidden></p>
-          <button class="btn" type="submit">Agregar a mi carrito</button>
+          <button class="btn" type="submit">Agregar a mi cotización</button>
         </form>
       </div>
     </div>
@@ -186,18 +186,18 @@
     <!-- Confirmación -->
     <section class="aviso" id="confirmacion" hidden>
       <h1 id="confirmacion-titulo" tabindex="-1"></h1>
-      <p>Puedes seguir agregando productos o revisar tu carrito.</p>
+      <p>Puedes seguir agregando productos o revisar tu cotización.</p>
       <div class="acciones">
-        <a class="btn" href="cotizacion.html">Ver mi carrito</a>
+        <a class="btn" href="cotizacion.html">Ver mi cotización</a>
         <a class="btn btn--secundario" href="index.html">Seguir cotizando</a>
       </div>
     </section>
 
   </main>
 
-  <script src="js/data/productos.js"></script>
-  <script src="js/almacen-catalogo.js"></script>
-  <script src="js/carrito.js"></script>
+  <script src="js/mapeo-api.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/borrador-cotizacion.js"></script>
   <script src="js/vista-previa.js"></script>
   <script src="js/visor-3d.js"></script>
   <script src="js/producto.js"></script>
