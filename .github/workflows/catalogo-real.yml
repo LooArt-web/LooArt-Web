@@ -1,0 +1,55 @@
+name: Cargar catálogo real
+
+# Manual. Contra TiDB (secretos TIDB_*): carga database/semillas/catalogo-luis
+# (11 productos con sus precios y 31 fotos de trabajos realizados) con el mismo
+# servicio que usa el panel. Idempotente: no duplica productos ni fotos.
+# Requiere V005: corre antes "Preparar BD de producción".
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacion:
+        description: "Escribe CARGAR-CATALOGO (agrega productos y fotos a la BD de producción)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  cargar:
+    if: inputs.confirmacion == 'CARGAR-CATALOGO'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    env:
+      NODE_ENV: production
+      DB_HOST: ${{ secrets.TIDB_HOST }}
+      DB_PUERTO: ${{ secrets.TIDB_PUERTO }}
+      DB_USUARIO: ${{ secrets.TIDB_USUARIO }}
+      DB_CLAVE: ${{ secrets.TIDB_CLAVE }}
+      DB_NOMBRE: looart1
+      DB_TLS: "true"
+      # Igual que Render: las fotos se guardan en la tabla almacen_objeto (V003)
+      ALMACEN: bd
+      # leerConfig exige estas variables; aquí no se usan (el número es ficticio)
+      ORIGENES_PERMITIDOS: https://looart-web.pages.dev
+      WHATSAPP_NEGOCIO: "520000000000"
+      URL_SITIO: https://looart-web.pages.dev
+      SECRETO_ORIGEN: solo-para-validar-la-configuracion-del-script
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci --omit=dev
+
+      - name: Catálogo real
+        run: npm run catalogo:cargar

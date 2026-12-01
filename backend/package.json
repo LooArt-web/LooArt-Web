@@ -12,6 +12,7 @@
     "migrar": "node --env-file-if-exists=.env scripts/migrar.js",
     "demo:sembrar": "node --env-file-if-exists=.env scripts/catalogo-demo.js sembrar",
     "demo:borrar": "node --env-file-if-exists=.env scripts/catalogo-demo.js borrar",
+    "catalogo:cargar": "node --env-file-if-exists=.env scripts/catalogo-real.js",
     "usuario:crear": "node --env-file-if-exists=.env scripts/usuario-crear.js",
     "test": "node --env-file-if-exists=.env.test --test --test-concurrency=1 \"test/**/*.test.js\"",
     "test:unit": "node --test \"test/unit/**/*.test.js\"",
