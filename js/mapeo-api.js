@@ -23,6 +23,16 @@ window.LooArt.mapeo = (function () {
       .sort(function (a, b) { return a.desde - b.desde; });
   }
 
+  /* Fotos de trabajos realizados: cara "galeria" en su orden; en el listado, solo la portada */
+  function fotosDe(d) {
+    var galeria = (d.galeria || [])
+      .filter(function (g) { return g.tipo === "IMAGEN" && g.cara === "galeria" && g.url; })
+      .sort(function (a, b) { return a.orden - b.orden; })
+      .map(function (g) { return g.url; });
+    if (galeria.length) return galeria;
+    return d.portada && d.portada.url ? [d.portada.url] : [];
+  }
+
   function productoDesdeApi(d) {
     var variantes = (d.variantes || []).map(function (v) {
       return { id: v.id, nombre: v.nombre, minimo: v.cantidadMinima, precios: rangosOrdenados(v) };
@@ -45,8 +55,8 @@ window.LooArt.mapeo = (function () {
       precio: rangos.length ? Number(rangos[0].precioUnitario) : 0,
       mayoreo: rangos.length > 1 ? { desde: rangos[1].desde, precio: Number(rangos[1].precioUnitario) } : null,
       imagenReverso: reverso ? reverso.url : null,
-      /* Trabajos realizados (portada y galería): la API aún no los ofrece */
-      fotos: [],
+      /* Trabajos realizados (V005): la primera es la portada de la tarjeta */
+      fotos: fotosDe(d),
       variantes: variantes
     };
     /* Geometría de la foto recortada en el panel (zonas, tamaños, borde): campos imagen* */

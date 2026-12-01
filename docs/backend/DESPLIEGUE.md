@@ -35,7 +35,8 @@ Repositorio → *Settings → Secrets and variables → Actions → New reposito
 En *Actions*:
 
 1. **Preparar BD de producción** → *Run workflow*. Activa los `CHECK`, aplica las migraciones pendientes (`npm run migrar`) y crea `<prefijo>.looart_app` con solo `SELECT, INSERT, UPDATE, DELETE` y `REQUIRE SSL`. Se puede repetir sin riesgo.
-2. **Catálogo de demostración** → *Run workflow* → `sembrar`. Carga el catálogo `[Prueba]` de `js/data/productos.js`. Con `borrar` se quita solo lo `[Prueba]`; lo que ya está en una cotización se desactiva.
+2. **Cargar catálogo real** → *Run workflow* → escribir `CARGAR-CATALOGO`. Crea los 11 productos del negocio con sus precios y sube sus 31 fotos de trabajos (`database/semillas/catalogo-luis/`). Requiere V005 (paso 1). Se puede repetir: no duplica productos ni fotos.
+   - Opcional, solo para demostraciones: **Catálogo de demostración** → `sembrar` carga el catálogo `[Prueba]` de `js/data/productos.js`; con `borrar` se quita solo lo `[Prueba]` (lo que ya está en una cotización se desactiva).
 3. **Cuenta del panel** (la primera, y cada vez que alguien olvide su contraseña y no haya otra cuenta para restablecerla):
    1. Secreto nuevo `PANEL_CLAVE_TEMPORAL`: una contraseña temporal de 12 caracteres o más. Lo crea la persona dueña del repositorio; nunca se escribe en chats ni en el código.
    2. **Crear usuario del panel** → *Run workflow* con usuario, nombre, correo y rol (`SUPERUSUARIO` para soporte técnico, `ADMINISTRADOR` para el negocio). Si la cuenta ya existe, la reactiva, la desbloquea, le pone esa contraseña temporal y cierra sus sesiones (en ese caso ignora nombre, correo y rol: esos se cambian desde el panel).

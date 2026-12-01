@@ -1,0 +1,297 @@
+{
+  "origen": "js/data/productos.js de LooArt v10 (luis2624/LooArt-Web, commit 10dd3bd). Precios confirmados como reales por el equipo el 2026-12-01.",
+  "productos": [
+    {
+      "nombre": "Termo tipo vaso",
+      "categoria": "Termos",
+      "descripcion": "Termo de acero inoxidable con tapa, personalizado con vinil (holográfico, dorado o de color) o grabado.",
+      "maqueta": "termo",
+      "minimo": 1,
+      "precio": 180,
+      "mayoreo": {
+        "desde": 12,
+        "precio": 160
+      },
+      "presentaciones": [
+        "20 oz",
+        "30 oz"
+      ],
+      "colores": [
+        {
+          "nombre": "Negro",
+          "hex": "#1E1E22"
+        },
+        {
+          "nombre": "Azul marino",
+          "hex": "#1F2F4F"
+        },
+        {
+          "nombre": "Rosa",
+          "hex": "#F29CB8"
+        },
+        {
+          "nombre": "Rojo",
+          "hex": "#C8202B"
+        },
+        {
+          "nombre": "Blanco",
+          "hex": "#F4F1EC"
+        }
+      ],
+      "fotos": [
+        "termo-bandidos.jpg",
+        "termo-josafat.jpg",
+        "termo-allisson.jpg",
+        "termo-jimena.jpg",
+        "termo-ingenieria.jpg",
+        "termo-madison.jpg",
+        "termo-tecnologico.jpg",
+        "termo-rosa.jpg"
+      ]
+    },
+    {
+      "nombre": "Vaso con popote",
+      "categoria": "Vasos",
+      "descripcion": "Vaso reutilizable con tapa y popote. Ideal para fiestas, graduaciones y recuerdos.",
+      "maqueta": "termo",
+      "minimo": 5,
+      "precio": 85,
+      "mayoreo": {
+        "desde": 20,
+        "precio": 70
+      },
+      "presentaciones": [
+        "Vaso de color",
+        "Vaso escarchado"
+      ],
+      "colores": [
+        {
+          "nombre": "Rosa neón",
+          "hex": "#FF2EA6"
+        },
+        {
+          "nombre": "Blanco escarchado",
+          "hex": "#E9ECEF"
+        },
+        {
+          "nombre": "Negro",
+          "hex": "#1E1E22"
+        }
+      ],
+      "fotos": [
+        "vaso-popote-danna.jpg",
+        "vaso-popote-ingenieria.jpg",
+        "vasos-escarchados-lagi.jpg",
+        "vaso-escarchado.jpg",
+        "vaso-escarchado-patriots.jpg"
+      ]
+    },
+    {
+      "nombre": "Tarro cervecero",
+      "categoria": "Tarros y vasos de vidrio",
+      "descripcion": "Tarro de vidrio con asa, personalizado con vinil. Perfecto para el Día del Padre o regalos de equipo.",
+      "maqueta": "taza",
+      "minimo": 5,
+      "precio": 120,
+      "mayoreo": {
+        "desde": 12,
+        "precio": 105
+      },
+      "presentaciones": [],
+      "colores": [],
+      "fotos": [
+        "tarro-dia-del-padre.jpg",
+        "tarro-cruz-azul.jpg"
+      ]
+    },
+    {
+      "nombre": "Vaso de vidrio tipo lata",
+      "categoria": "Tarros y vasos de vidrio",
+      "descripcion": "Vaso de vidrio tipo lata con tapa de bambú y popote, personalizado con vinil holográfico o de color.",
+      "maqueta": "termo",
+      "minimo": 5,
+      "precio": 110,
+      "mayoreo": {
+        "desde": 12,
+        "precio": 95
+      },
+      "presentaciones": [],
+      "colores": [],
+      "fotos": [
+        "vaso-lata-maestro.jpg"
+      ]
+    },
+    {
+      "nombre": "Llaveros",
+      "categoria": "Llaveros",
+      "descripcion": "Llaveros de acrílico impresos por ambos lados, con argolla metálica.",
+      "maqueta": "sticker",
+      "minimo": 5,
+      "precio": 35,
+      "mayoreo": {
+        "desde": 25,
+        "precio": 28
+      },
+      "presentaciones": [
+        "Rectangular",
+        "Con la forma del diseño"
+      ],
+      "colores": [],
+      "fotos": [
+        "llaveros.jpg",
+        "llaveros-spiderman.jpg"
+      ]
+    },
+    {
+      "nombre": "Pines (botones)",
+      "categoria": "Pines",
+      "descripcion": "Botones metálicos con tu diseño y broche de seguridad al reverso.",
+      "maqueta": "pin",
+      "minimo": 5,
+      "precio": 20,
+      "mayoreo": {
+        "desde": 50,
+        "precio": 15
+      },
+      "presentaciones": [
+        "5.8 cm"
+      ],
+      "colores": [],
+      "fotos": [
+        "pines.jpg",
+        "pines-staphylo.jpg"
+      ]
+    },
+    {
+      "nombre": "Toppers para pastel",
+      "categoria": "Fiestas",
+      "descripcion": "Toppers con nombre y edad, o caritas recortadas con la foto del festejado.",
+      "maqueta": "sticker",
+      "minimo": 5,
+      "precio": 25,
+      "mayoreo": {
+        "desde": 20,
+        "precio": 20
+      },
+      "presentaciones": [
+        "Nombre y edad",
+        "Caritas con foto"
+      ],
+      "colores": [],
+      "fotos": [
+        "topper-felices-65.jpg",
+        "topper-felices-18.jpg",
+        "topper-caritas.jpg",
+        "topper-caritas-2.jpg",
+        "topper-caritas-3.jpg"
+      ]
+    },
+    {
+      "nombre": "Gorritos de fiesta",
+      "categoria": "Fiestas",
+      "descripcion": "Gorritos de cumpleaños con pompón, personalizados con el nombre, la edad o la temática de la fiesta.",
+      "maqueta": "sticker",
+      "minimo": 5,
+      "precio": 30,
+      "mayoreo": {
+        "desde": 20,
+        "precio": 25
+      },
+      "presentaciones": [],
+      "colores": [
+        {
+          "nombre": "Rosa",
+          "hex": "#F7B6CF"
+        },
+        {
+          "nombre": "Amarillo",
+          "hex": "#F6C445"
+        },
+        {
+          "nombre": "Azul",
+          "hex": "#4C7BD9"
+        }
+      ],
+      "fotos": [
+        "gorritos-24.jpg",
+        "gorritos-amarillos.jpg"
+      ]
+    },
+    {
+      "nombre": "Cuadro con luz",
+      "categoria": "Cuadros",
+      "descripcion": "Cuadro de capas con luz LED: el nombre al frente y un fondo con la temática que elijas.",
+      "maqueta": "caja",
+      "minimo": 5,
+      "precio": 450,
+      "mayoreo": null,
+      "presentaciones": [],
+      "colores": [],
+      "fotos": [
+        "cuadro-luz-yare.jpg",
+        "cuadro-luz-spiderman.jpg",
+        "cuadro-luz-pokemon.jpg"
+      ]
+    },
+    {
+      "nombre": "Stickers",
+      "categoria": "Stickers",
+      "descripcion": "Stickers de vinil resistentes al agua, recortados con la forma de cada diseño.",
+      "maqueta": "sticker",
+      "minimo": 10,
+      "precio": 6,
+      "mayoreo": {
+        "desde": 50,
+        "precio": 4.5
+      },
+      "presentaciones": [
+        "5 cm",
+        "7 cm",
+        "10 cm"
+      ],
+      "colores": [],
+      "fotos": [
+        "stickers.jpg"
+      ]
+    },
+    {
+      "nombre": "Termo tipo botella",
+      "categoria": "Termos",
+      "descripcion": "Termo de acero inoxidable tipo botella con tapa de rosca, personalizado con vinil o grabado.",
+      "maqueta": "botella",
+      "minimo": 1,
+      "precio": 190,
+      "mayoreo": {
+        "desde": 12,
+        "precio": 170
+      },
+      "presentaciones": [
+        "500 ml",
+        "750 ml"
+      ],
+      "colores": [
+        {
+          "nombre": "Negro",
+          "hex": "#1E1E22"
+        },
+        {
+          "nombre": "Blanco",
+          "hex": "#F4F1EC"
+        },
+        {
+          "nombre": "Azul marino",
+          "hex": "#1F2F4F"
+        },
+        {
+          "nombre": "Rosa",
+          "hex": "#F29CB8"
+        },
+        {
+          "nombre": "Rojo",
+          "hex": "#C8202B"
+        }
+      ],
+      "fotos": []
+    }
+  ]
+}

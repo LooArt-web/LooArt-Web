@@ -55,7 +55,7 @@ jobs:
       - run: npm run lint
       - run: npm test
 
-      - name: Pruebas de restricciones de V001 a V004 (errores exactos) y sus reversiones
+      - name: Pruebas de restricciones de V001 a V005 (errores exactos) y sus reversiones
         env:
           MYSQL_PWD: clave-solo-ci
         run: |
@@ -67,12 +67,91 @@ jobs:
           $m < ../database/migrations/V002__catalogo_y_personalizacion.sql
           $m < ../database/migrations/V003__almacen_objeto.sql
           $m < ../database/migrations/V004__sesiones.sql
+          $m < ../database/migrations/V005__galeria_y_botella.sql
           esperar V001 "$(contar ../database/tests/V001__pruebas_restricciones.sql)" 22
           esperar V002 "$(contar ../database/tests/V002__pruebas_restricciones.sql)" 8
           esperar V003 "$(contar ../database/tests/V003__pruebas_restricciones.sql)" 6
           esperar V004 "$(contar ../database/tests/V004__pruebas_restricciones.sql)" 5
+          esperar V005 "$(contar ../database/tests/V005__pruebas_restricciones.sql)" 4
+          $m < ../database/migrations/reversion/V005__revertir.sql
           $m < ../database/migrations/reversion/V004__revertir.sql
           $m < ../database/migrations/reversion/V003__revertir.sql
           $m < ../database/migrations/reversion/V002__revertir.sql
-          esperar "V001 tras revertir V004, V003 y V002" "$(contar ../database/tests/V001__pruebas_restricciones.sql)" 22
+          esperar "V001 tras revertir V005, V004, V003 y V002" "$(contar ../database/tests/V001__pruebas_restricciones.sql)" 22
           $m < ../database/migrations/V002__catalogo_y_personalizacion.sql
+
+  # TiDB desechable (contenedor): el hosting usa TiDB, no MySQL. Prueba las
+  # migraciones, sus restricciones y reversiones, y toda la suite contra TiDB
+  # sin tocar la base de producción.
+  tidb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    services:
+      tidb:
+        image: pingcap/tidb:v8.5.1
+        ports: ["4000:4000"]
+
+    env:
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PUERTO: "4000"
+      DB_USUARIO: root
+      DB_CLAVE: clave-solo-ci
+      DB_NOMBRE: looart1
+      MYSQL_PWD: clave-solo-ci
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Esperar TiDB, ponerle contraseña y activar CHECK
+        run: |
+          for i in $(seq 1 60); do MYSQL_PWD= mysql -h 127.0.0.1 -P 4000 -uroot -e "SELECT 1" >/dev/null 2>&1 && break; sleep 2; done
+          MYSQL_PWD= mysql -h 127.0.0.1 -P 4000 -uroot -e "SET PASSWORD FOR 'root'@'%' = 'clave-solo-ci'"
+          mysql -h 127.0.0.1 -P 4000 -uroot -e "SET GLOBAL tidb_enable_check_constraint = ON"
+          mysql -h 127.0.0.1 -P 4000 -uroot -e "SELECT VERSION() AS version, @@global.tidb_enable_check_constraint AS check_constraint"
+
+      - run: npm ci
+
+      - name: Restricciones de V001 a V005 en TiDB y la reversión de V005
+        run: |
+          m="mysql -h 127.0.0.1 -P 4000 -uroot"
+          contar() { $m --force looart1 < "$1" 2>&1 >/dev/null | grep -c '^ERROR' || true; }
+          esperar() { echo "$1: $2 errores (esperados: $3)"; test "$2" -eq "$3"; }
+          $m -e "DROP DATABASE IF EXISTS looart1"
+          for v in ../database/migrations/V00*.sql; do $m < "$v"; done
+          esperar V001 "$(contar ../database/tests/V001__pruebas_restricciones.sql)" 22
+          esperar V002 "$(contar ../database/tests/V002__pruebas_restricciones.sql)" 8
+          esperar V003 "$(contar ../database/tests/V003__pruebas_restricciones.sql)" 6
+          esperar V004 "$(contar ../database/tests/V004__pruebas_restricciones.sql)" 5
+          esperar V005 "$(contar ../database/tests/V005__pruebas_restricciones.sql)" 4
+          # La reversión se niega si hay datos de V005 y no cambia nada
+          $m looart1 -e "INSERT INTO categorias (id_categoria, nombre) VALUES (990, 'ci'); INSERT INTO productos (id_producto, id_categoria, nombre, maqueta) VALUES (990, 990, 'ci', 'botella')"
+          if $m < ../database/migrations/reversion/V005__revertir.sql; then echo "La reversión debía negarse"; exit 1; fi
+          $m looart1 -e "DELETE FROM productos WHERE id_producto = 990; DELETE FROM categorias WHERE id_categoria = 990"
+          esperar "V005 tras la reversión negada" "$(contar ../database/tests/V005__pruebas_restricciones.sql)" 4
+          $m < ../database/migrations/reversion/V005__revertir.sql
+          esperar "V002 tras revertir V005" "$(contar ../database/tests/V002__pruebas_restricciones.sql)" 8
+
+      - name: Toda la suite contra TiDB
+        run: npm test
+
+      - name: npm run migrar en una base vacía (dos veces; la segunda no aplica nada)
+        env:
+          ORIGENES_PERMITIDOS: https://looart-web.pages.dev
+          WHATSAPP_NEGOCIO: "520000000000"
+          URL_SITIO: https://looart-web.pages.dev
+        run: |
+          mysql -h 127.0.0.1 -P 4000 -uroot -e "DROP DATABASE IF EXISTS looart1"
+          npm run migrar
+          npm run migrar

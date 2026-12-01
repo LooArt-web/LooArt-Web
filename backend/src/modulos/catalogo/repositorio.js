@@ -14,7 +14,11 @@ export async function categoriasActivas(db) {
 const SELECT_PRODUCTO = `
   SELECT p.id_producto AS id, p.nombre, p.descripcion, p.maqueta, p.recorte,
          c.id_categoria AS idCategoria, c.nombre AS nombreCategoria,
-         a.ruta AS rutaPrincipal, a.texto_alternativo AS altPrincipal
+         a.ruta AS rutaPrincipal, a.texto_alternativo AS altPrincipal,
+         (SELECT g.ruta FROM producto_archivo g
+           WHERE g.id_producto = p.id_producto AND g.tipo = 'IMAGEN' AND g.cara = 'galeria'
+             AND g.activo = 1
+           ORDER BY g.orden LIMIT 1) AS rutaPortada
     FROM productos p
     JOIN categorias c ON c.id_categoria = p.id_categoria AND c.activa = 1
     LEFT JOIN producto_archivo a

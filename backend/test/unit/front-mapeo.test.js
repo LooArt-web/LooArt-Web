@@ -251,3 +251,29 @@ test("sin galería de trabajos realizados en la API: fotos vacías y la portada 
   assert.deepEqual([...p.fotos], []);
   assert.equal(p.descripcion, "Producto de demostración.");
 });
+
+test("galería de la API: fotos solo con la cara 'galeria', en su orden, sin frente ni reverso", () => {
+  const p = M.productoDesdeApi({
+    ...TERMO,
+    galeria: [
+      { tipo: "IMAGEN", cara: "frente", orden: 1, url: "/api/archivos/productos/7/base.png" },
+      { tipo: "IMAGEN", cara: "galeria", orden: 4, url: "/api/archivos/productos/7/dos.jpg" },
+      { tipo: "IMAGEN", cara: "reverso", orden: 2, url: "/api/archivos/productos/7/atras.png" },
+      { tipo: "IMAGEN", cara: "galeria", orden: 3, url: "/api/archivos/productos/7/uno.jpg" }
+    ]
+  });
+  assert.deepEqual(
+    [...p.fotos],
+    ["/api/archivos/productos/7/uno.jpg", "/api/archivos/productos/7/dos.jpg"]
+  );
+  assert.equal(p.imagen, null, "la portada no reemplaza la base de la vista previa");
+});
+
+test("solo portada (listado): fotos = [portada]", () => {
+  const p = M.productoDesdeApi({
+    ...TERMO,
+    galeria: undefined,
+    portada: { url: "/api/archivos/productos/7/uno.jpg" }
+  });
+  assert.deepEqual([...p.fotos], ["/api/archivos/productos/7/uno.jpg"]);
+});
