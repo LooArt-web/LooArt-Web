@@ -58,11 +58,19 @@ test("mensaje sin resultados: distingue búsqueda, sin favoritos y favoritos fue
   assert.match(U.mensajeVacio(P, { ...base, texto: "xyz" }, []), /“xyz”/);
   assert.match(U.mensajeVacio(P, { ...base, soloFavoritos: true }, []), /Aún no marcas favoritos/);
   // Favoritos que ya no existen (o están ocultos) cuentan como "aún no marcas"
-  assert.match(U.mensajeVacio(P, { ...base, soloFavoritos: true }, ["999"]), /Aún no marcas favoritos/);
-  const fueraDeCategoria = U.mensajeVacio(P, { ...base, soloFavoritos: true, categoria: "Pines" }, ["1"]);
+  assert.match(
+    U.mensajeVacio(P, { ...base, soloFavoritos: true }, ["999"]),
+    /Aún no marcas favoritos/
+  );
+  const fueraDeCategoria = U.mensajeVacio(P, { ...base, soloFavoritos: true, categoria: "Pines" }, [
+    "1"
+  ]);
   assert.match(fueraDeCategoria, /favoritos/);
   assert.doesNotMatch(fueraDeCategoria, /Aún no marcas/);
-  assert.match(U.mensajeVacio(P, { ...base, categoria: "Vacía" }, []), /No hay productos en esta categoría/);
+  assert.match(
+    U.mensajeVacio(P, { ...base, categoria: "Vacía" }, []),
+    /No hay productos en esta categoría/
+  );
 });
 
 test("filtros activos: cuenta orden distinto y solo favoritos; Limpiar los deja en cero", () => {
