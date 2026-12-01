@@ -9,14 +9,14 @@
   if (conteo && L.borrador) conteo.textContent = L.borrador.contar();
 
   /*
-   * Otros contadores del carrito (ícono de arriba en celular, menú ☰):
+   * Otros contadores de la cotización en curso (ícono de arriba en celular, menú ☰):
    * copian siempre el valor de #conteo, aunque cada vista lo cambie después.
    */
   function copiarConteo() {
     var valor = conteo ? conteo.textContent : "0";
     [].forEach.call(document.querySelectorAll("[data-conteo]"), function (e) { e.textContent = valor; });
     var carritoArriba = document.querySelector(".menu-app__carrito");
-    if (carritoArriba) carritoArriba.setAttribute("aria-label", "Ver mi carrito: " + (valor === "1" ? "1 producto" : valor + " productos"));
+    if (carritoArriba) carritoArriba.setAttribute("aria-label", "Ver mi cotización: " + (valor === "1" ? "1 producto" : valor + " productos"));
   }
   copiarConteo();
   if (conteo && window.MutationObserver) {

@@ -202,7 +202,7 @@ window.LooArt.alCargarCatalogo(function () {
     var flotante = document.getElementById("conteo-flotante");
     if (flotante) {
       flotante.textContent = n;
-      flotante.parentNode.setAttribute("aria-label", "Ver mi carrito: " + (n === 1 ? "1 producto" : n + " productos"));
+      flotante.parentNode.setAttribute("aria-label", "Ver mi cotización: " + (n === 1 ? "1 producto" : n + " productos"));
     }
     document.getElementById("barra-conteo").textContent = n === 1 ? "1 producto" : n + " productos";
     document.getElementById("barra").hidden = n === 0;
