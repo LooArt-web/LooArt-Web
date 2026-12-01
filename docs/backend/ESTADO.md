@@ -16,9 +16,11 @@
 
 ## Galería y catálogo real en producción (en este orden, después de fusionar)
 
-1. Actions → **Preparar BD de producción** → *Run workflow*. Aplica V005 (solo amplía valores permitidos; no toca datos).
-2. Actions → **Cargar catálogo real** → escribir `CARGAR-CATALOGO`. Crea los 11 productos y sube sus 31 fotos. Si falla a la mitad, se vuelve a correr: no duplica.
-3. Actions → **Catálogo [Prueba]** → `borrar`. Quita los productos, categorías y temáticas de ejemplo.
-4. Revisar https://looart-web.pages.dev: 11 productos con foto y la galería “Trabajos que hemos hecho”.
+Al fusionar, Render despliega el back-end nuevo solo. El sitio sigue funcionando con la base sin V005; **hasta terminar el paso 1, no uses en el panel la maqueta “Termo tipo botella” ni “Agregar fotos”** (la base todavía las rechazaría).
 
-**Reversa:** en el panel, ocultar o eliminar los productos; para deshacer V005, primero quitar las fotos de galería y cambiar la maqueta `botella`, y después aplicar `database/migrations/reversion/V005__revertir.sql` (se niega si quedan datos que dependen de V005).
+1. Actions → **Preparar BD de producción** → *Run workflow*. Aplica V005 (solo amplía valores permitidos; no toca datos).
+2. Actions → **Cargar catálogo real** → escribir `CARGAR-CATALOGO`. Crea los 11 productos y sube sus 31 fotos. Si falla a la mitad, se vuelve a correr: no duplica. Si V005 falta, se detiene sin escribir nada.
+3. Actions → **Catálogo de demostración** → `borrar`. Quita los productos, categorías y temáticas `[Prueba]`. Después solo queda la temática “Libre” hasta que el negocio agregue las suyas en *Productos → Temáticas*.
+4. Revisar https://looart-web.pages.dev: 11 productos, 10 con su foto de portada y el “Termo tipo botella” con su vista 3D (aún no tiene fotos); en cada producto, la galería “Trabajos que hemos hecho”.
+
+**Reversa:** en el panel, ocultar o eliminar los productos; para deshacer V005, primero quitar las fotos de galería y cambiar la maqueta `botella`, y después aplicar `database/migrations/reversion/V005__revertir.sql` (se niega, sin cambiar nada, si quedan datos que dependen de V005).

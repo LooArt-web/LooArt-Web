@@ -386,6 +386,26 @@ test("sin sesión o sin CSRF no se toca el catálogo", async () => {
     .set("Origin", "https://looart-web.pages.dev")
     .send({ ...FICHA, nombre: "Intruso" });
   assert.equal(sinCsrf.status, 403);
+
+  // La galería queda detrás de las mismas guardias (sesión + Origin + CSRF)
+  const id = (await ana.post("/api/admin/productos").send({ ...FICHA, nombre: "Con guardia" })).body
+    .id;
+  const foto = (await subirGaleria(id, "g.png")).body.galeria[0].id;
+  const subirSinCsrf = await request(app)
+    .post(`/api/admin/productos/${id}/galeria`)
+    .set("Cookie", s.cookie)
+    .set("Origin", ORIGEN)
+    .attach("archivo", PNG, "x.png");
+  assert.equal(subirSinCsrf.status, 403);
+  const quitarSinCsrf = await request(app)
+    .delete(`/api/admin/productos/${id}/galeria/${foto}`)
+    .set("Cookie", s.cookie)
+    .set("Origin", ORIGEN);
+  assert.equal(quitarSinCsrf.status, 403);
+  assert.equal(
+    (await ana.get("/api/admin/catalogo")).body.productos.find((p) => p.id === id).galeria.length,
+    1
+  );
 });
 
 test("recorte: geometría y máscaras PNG de la zona imprimible sí; otras imágenes en texto no", async () => {

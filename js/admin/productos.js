@@ -694,6 +694,9 @@ window.LooArt.admin.alEntrar("productos", function () {
   function productoEnEdicion() { return editando >= 0 ? productos[editando] : null; }
 
   function pintarGaleria() {
+    /* Mientras suben fotos no se guarda ni se cierra: la ficha y la galería no se pisan */
+    $("formulario").querySelector("button[type=submit]").disabled = subiendoGaleria;
+    $("cancelar").disabled = subiendoGaleria;
     var p = productoEnEdicion();
     var ul = $("galeria-admin");
     ul.textContent = "";
@@ -745,6 +748,8 @@ window.LooArt.admin.alEntrar("productos", function () {
       (botones[Math.min(i, botones.length - 1)] || $("galeria-archivos")).focus();
     });
   }
+
+  ventana.addEventListener("cancel", function (e) { if (subiendoGaleria) e.preventDefault(); });
 
   $("galeria-archivos").addEventListener("change", function () {
     var p = productoEnEdicion();

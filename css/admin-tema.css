@@ -220,3 +220,4 @@ body.acceso-app {
 .galeria-admin__foto .etiqueta-chica { position: absolute; top: 6px; left: 6px; margin: 0; }
 .galeria-admin__foto .chip { justify-content: center; }
 .btn--deshabilitado { opacity: 0.5; pointer-events: none; }
+#galeria-archivos:focus-visible ~ .acciones #agregar-galeria { outline: 3px solid var(--color-accent); outline-offset: 3px; }
