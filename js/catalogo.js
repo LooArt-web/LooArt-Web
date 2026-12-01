@@ -1,5 +1,42 @@
 /* Vista 1: Catálogo — búsqueda, filtro por categoría y contador de cotización */
+
+/* Lógica pura del catálogo (sin DOM): búsqueda, categoría, favoritos y orden */
+window.LooArt.catalogoUtil = (function () {
+  function normalizar(texto) {
+    return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  }
+
+  /* Favoritos guardados en este navegador: solo una lista de ids de texto */
+  function leerFavoritos(crudo) {
+    try {
+      var f = JSON.parse(crudo);
+      return Array.isArray(f) ? f.filter(function (x) { return typeof x === "string"; }) : [];
+    } catch (e) { return []; }
+  }
+
+  function filtrarYOrdenar(productos, estado, favoritos) {
+    var buscado = normalizar(estado.texto);
+    var lista = productos.filter(function (p) {
+      if (estado.soloFavoritos && favoritos.indexOf(p.id) === -1) return false;
+      var coincideCategoria = estado.categoria === "Todos" || p.categoria === estado.categoria;
+      var coincideTexto = !buscado ||
+        normalizar(p.nombre).indexOf(buscado) !== -1 ||
+        normalizar(p.categoria).indexOf(buscado) !== -1;
+      return coincideCategoria && coincideTexto;
+    });
+    if (estado.orden === "nombre") {
+      lista.sort(function (a, b) { return a.nombre.localeCompare(b.nombre, "es"); });
+    } else if (estado.orden === "minimo") {
+      lista.sort(function (a, b) { return a.minimo - b.minimo; });
+    }
+    return lista;
+  }
+
+  return { normalizar: normalizar, leerFavoritos: leerFavoritos, filtrarYOrdenar: filtrarYOrdenar };
+})();
+
 window.LooArt.alCargarCatalogo(function () {
+  var util = window.LooArt.catalogoUtil;
   /*
    * Las categorías salen del propio catálogo. Si un producto todavía trae un
    * nombre provisional ("Categoría 3", vacío…), se usa el de su tipo de
@@ -28,10 +65,7 @@ window.LooArt.alCargarCatalogo(function () {
   /* Favoritos (♡): se guardan en este navegador */
   var CLAVE_FAVORITOS = "looart.favoritos";
   var favoritos = (function () {
-    try {
-      var f = JSON.parse(localStorage.getItem(CLAVE_FAVORITOS));
-      return Array.isArray(f) ? f.filter(function (x) { return typeof x === "string"; }) : [];
-    } catch (e) { return []; }
+    try { return util.leerFavoritos(localStorage.getItem(CLAVE_FAVORITOS)); } catch (e) { return []; }
   })();
   function esFavorito(id) { return favoritos.indexOf(id) !== -1; }
   function alternarFavorito(id) {
@@ -47,9 +81,7 @@ window.LooArt.alCargarCatalogo(function () {
   var textoVacio = document.getElementById("vacio-texto");
   var botonLimpiar = document.getElementById("limpiar");
 
-  function normalizar(texto) {
-    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  }
+  var normalizar = util.normalizar;
 
   function piezas(n) {
     return n === 1 ? "1 pieza" : n + " piezas";
@@ -87,21 +119,7 @@ window.LooArt.alCargarCatalogo(function () {
 
   /* Productos */
   function filtrar() {
-    var buscado = normalizar(estado.texto);
-    var lista = productos.filter(function (p) {
-      if (estado.soloFavoritos && !esFavorito(p.id)) return false;
-      var coincideCategoria = estado.categoria === "Todos" || p.categoria === estado.categoria;
-      var coincideTexto = !buscado ||
-        normalizar(p.nombre).indexOf(buscado) !== -1 ||
-        normalizar(p.categoria).indexOf(buscado) !== -1;
-      return coincideCategoria && coincideTexto;
-    });
-    if (estado.orden === "nombre") {
-      lista = lista.slice().sort(function (a, b) { return a.nombre.localeCompare(b.nombre, "es"); });
-    } else if (estado.orden === "minimo") {
-      lista = lista.slice().sort(function (a, b) { return a.minimo - b.minimo; });
-    }
-    return lista;
+    return util.filtrarYOrdenar(productos, estado, favoritos);
   }
 
   /*
