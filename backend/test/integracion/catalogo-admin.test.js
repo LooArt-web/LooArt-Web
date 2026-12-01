@@ -3,10 +3,16 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { crearApp } from "../../src/app.js";
 import { baseLimpia, registroEnMemoria } from "./ayudantes.js";
-import { almacenTemporal, CLIENTE, PNG, enviarCotizacion } from "./ayudantes-cotizacion.js";
+import {
+  almacenTemporal,
+  archivosGuardados,
+  CLIENTE,
+  PNG,
+  enviarCotizacion
+} from "./ayudantes-cotizacion.js";
 import { ORIGEN, crearUsuario, entrar, conSesion } from "./ayudantes-panel.js";
 
-let pool, app, ana;
+let pool, app, ana, dirAlmacen;
 const ahora = new Date("2026-11-28T18:00:00Z");
 
 const FICHA = {
@@ -29,7 +35,8 @@ const FICHA = {
 before(async () => {
   let config;
   ({ config, pool } = await baseLimpia());
-  const { almacen } = await almacenTemporal();
+  const { almacen, dir } = await almacenTemporal();
+  dirAlmacen = dir;
   app = crearApp({
     config,
     db: pool,
@@ -219,6 +226,115 @@ test("foto: PNG real se sube y se publica; un .exe con extensión .png → 415; 
     (await ana.put(`/api/admin/productos/${id}/foto/lado`).attach("archivo", PNG, "x.png")).status,
     404
   );
+});
+
+const subirGaleria = (id, nombre = "trabajo.png", buffer = PNG) =>
+  ana
+    .post(`/api/admin/productos/${id}/galeria`)
+    .attach("archivo", buffer, { filename: nombre, contentType: "image/png" });
+
+test("galería: las fotos se agregan en orden, la primera es la portada y conviven con frente y reverso", async () => {
+  const id = (await ana.post("/api/admin/productos").send({ ...FICHA, nombre: "Con galería" })).body
+    .id;
+  const frente = await ana
+    .put(`/api/admin/productos/${id}/foto/frente`)
+    .attach("archivo", PNG, { filename: "base.png", contentType: "image/png" });
+  assert.equal(frente.status, 200);
+
+  const una = await subirGaleria(id, "a.png");
+  assert.equal(una.status, 201);
+  const dos = await subirGaleria(id, "b.png");
+  assert.equal(dos.status, 201);
+  assert.equal(dos.body.galeria.length, 2);
+  const [primera, segunda] = dos.body.galeria;
+  assert.match(primera.url, /\/productos\/\d+\/[0-9a-f]{24}\.png$/);
+  assert.notEqual(primera.url, segunda.url);
+  assert.ok(dos.body.foto.frente, "el frente sigue");
+
+  const reverso = await ana
+    .put(`/api/admin/productos/${id}/foto/reverso`)
+    .attach("archivo", PNG, { filename: "atras.png", contentType: "image/png" });
+  assert.equal(reverso.status, 200, "el reverso (orden 2) no choca con la galería (orden 3+)");
+  assert.equal(reverso.body.galeria.length, 2);
+
+  const lista = (await request(app).get("/api/catalogo/productos")).body.datos;
+  const enLista = lista.find((p) => p.id === id);
+  assert.deepEqual(enLista.portada, { url: primera.url });
+  assert.equal(enLista.imagenPrincipal.url, frente.body.foto.frente.url, "la base no cambia");
+  const sinFotos = lista.find((p) => p.nombre === "Termo deportivo");
+  assert.equal(sinFotos.portada, null);
+
+  const detalle = (await request(app).get(`/api/catalogo/productos/${id}`)).body;
+  const galeria = detalle.galeria.filter((g) => g.cara === "galeria").map((g) => g.url);
+  assert.deepEqual(galeria, [primera.url, segunda.url]);
+
+  const quitar = await ana.delete(`/api/admin/productos/${id}/galeria/${primera.id}`);
+  assert.equal(quitar.status, 200);
+  assert.deepEqual(
+    quitar.body.galeria.map((g) => g.id),
+    [segunda.id]
+  );
+  const portada = (await request(app).get("/api/catalogo/productos")).body.datos.find(
+    (p) => p.id === id
+  ).portada;
+  assert.deepEqual(portada, { url: segunda.url }, "la siguiente pasa a ser la portada");
+
+  const tercera = await subirGaleria(id, "c.png");
+  assert.equal(tercera.body.galeria.at(-1).url !== segunda.url, true, "se agrega al final");
+});
+
+test("galería: rechaza lo que no es imagen, la foto 13, ids ajenos y peticiones sin sesión", async () => {
+  const id = (await ana.post("/api/admin/productos").send({ ...FICHA, nombre: "Límite" })).body.id;
+  const otro = (await ana.post("/api/admin/productos").send({ ...FICHA, nombre: "Ajeno" })).body.id;
+  const antes = (await archivosGuardados(dirAlmacen)).length;
+
+  const exe = Buffer.concat([Buffer.from("MZ"), Buffer.alloc(40)]);
+  const falsa = await subirGaleria(id, "virus.png", exe);
+  assert.equal(falsa.status, 415);
+  assert.equal(falsa.body.error.codigo, "ARCHIVO_NO_PERMITIDO");
+  assert.equal((await ana.post(`/api/admin/productos/${id}/galeria`)).status, 400, "sin archivo");
+
+  for (let i = 1; i <= 12; i++) assert.equal((await subirGaleria(id, `f${i}.png`)).status, 201);
+  const trece = await subirGaleria(id, "f13.png");
+  assert.equal(trece.status, 409);
+  assert.equal(trece.body.error.codigo, "LIMITE_GALERIA");
+  assert.equal(
+    (await archivosGuardados(dirAlmacen)).length,
+    antes + 12,
+    "ni el .exe ni la foto 13 dejan archivos guardados"
+  );
+
+  const deOtro = (await subirGaleria(otro, "o.png")).body.galeria[0].id;
+  assert.equal((await ana.delete(`/api/admin/productos/${id}/galeria/${deOtro}`)).status, 404);
+  assert.equal((await ana.delete(`/api/admin/productos/${id}/galeria/abc`)).status, 404);
+  assert.equal((await subirGaleria(999999)).status, 404);
+
+  const anonimo = await request(app)
+    .post(`/api/admin/productos/${id}/galeria`)
+    .set("Origin", ORIGEN)
+    .attach("archivo", PNG, "x.png");
+  assert.equal(anonimo.status, 401);
+});
+
+test("galería: al borrar el producto también se borran sus fotos del almacén", async () => {
+  const id = (await ana.post("/api/admin/productos").send({ ...FICHA, nombre: "Se va" })).body.id;
+  const antes = (await archivosGuardados(dirAlmacen)).length;
+  await subirGaleria(id, "1.png");
+  await subirGaleria(id, "2.png");
+  assert.equal((await archivosGuardados(dirAlmacen)).length, antes + 2);
+  const borrar = await ana.delete(`/api/admin/productos/${id}`);
+  assert.equal(borrar.status, 200);
+  assert.equal(borrar.body.accion, "borrado");
+  assert.equal((await archivosGuardados(dirAlmacen)).length, antes);
+});
+
+test("maqueta botella: el panel puede crear el termo tipo botella", async () => {
+  const r = await ana
+    .post("/api/admin/productos")
+    .send({ ...FICHA, nombre: "Termo tipo botella", maqueta: "botella" });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.maqueta, "botella");
+  assert.deepEqual(r.body.galeria, []);
 });
 
 test("eliminar: sin cotizaciones se borra; con cotizaciones se desactiva (RN-007)", async () => {

@@ -18,7 +18,7 @@ const ARCHIVO_FRONT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../js/data/productos.js"
 );
-const MAQUETAS = new Set(["termo", "taza", "pin", "caja", "sticker", "foto"]);
+const MAQUETAS = new Set(["termo", "botella", "taza", "pin", "caja", "sticker", "foto"]);
 const MOTIVOS = new Set([
   "puntos",
   "estrellas",

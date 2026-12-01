@@ -11,6 +11,9 @@
  * - Quitar una presentación la desactiva; si vuelve, se reactiva la misma.
  * - Eliminar un producto ya cotizado solo lo desactiva (RN-007).
  * - Fotos: se revisan sus bytes reales, 5 MB como máximo (RN-033).
+ * - Galería (V005): fotos de trabajos realizados, aparte de frente y reverso
+ *   (que son la base de la vista previa). Orden 3 en adelante; la primera es
+ *   la portada del catálogo. Máximo MAX_GALERIA por producto.
  */
 import express from "express";
 import multer from "multer";
@@ -22,9 +25,12 @@ import { aCentavos, aTextoDecimal } from "../../dominio/dinero.js";
 import { hoyMx } from "../../dominio/fechas.js";
 import { detectarImagen, EXTENSION } from "../../dominio/archivos.js";
 
-export const MAQUETAS = ["termo", "taza", "pin", "caja", "sticker", "foto"];
+export const MAQUETAS = ["termo", "botella", "taza", "pin", "caja", "sticker", "foto"];
 const MOTIVOS = ["puntos", "estrellas", "flores", "rayas", "cuadros", "corazones", "ondas"];
 const CARAS = { frente: 1, reverso: 2 };
+/** La galería empieza después de frente (1) y reverso (2): la UNIQUE de orden es compartida. */
+const ORDEN_GALERIA = 3;
+export const MAX_GALERIA = 12;
 const importe = z.string().regex(/^\d{1,9}(\.\d{1,2})?$/);
 
 /**
@@ -185,7 +191,8 @@ export function crearGestionCatalogo({ db, almacen, reloj }) {
     );
     const [fotos] = await db.query(
       `SELECT id_producto AS idProducto, id_archivo_producto AS id, cara, ruta FROM producto_archivo
-        WHERE id_producto IN (?) AND tipo = 'IMAGEN' AND activo = 1`,
+        WHERE id_producto IN (?) AND tipo = 'IMAGEN' AND activo = 1
+        ORDER BY orden`,
       [ids]
     );
     return productos.map((p) => {
@@ -211,6 +218,9 @@ export function crearGestionCatalogo({ db, almacen, reloj }) {
         activo: Boolean(p.activo),
         recorte: p.recorte,
         foto: { frente: foto("frente"), reverso: foto("reverso") },
+        galeria: fotos
+          .filter((x) => x.idProducto === p.id && x.cara === "galeria")
+          .map((f) => ({ id: f.id, url: url(f.ruta) })),
         cotizado: Boolean(p.cotizado)
       };
     });
@@ -427,6 +437,72 @@ export function crearGestionCatalogo({ db, almacen, reloj }) {
     return ficha(id);
   }
 
+  /** Agrega una foto al final de la galería. Si algo falla, no deja el archivo guardado. */
+  async function subirGaleria(idTexto, archivo) {
+    const id = idValido(idTexto);
+    if (!archivo) throw new ErrorApi(400, "DATOS_INVALIDOS", "Falta la imagen.");
+    const tipo = detectarImagen(archivo.buffer);
+    if (!tipo) throw new ErrorApi(415, "ARCHIVO_NO_PERMITIDO", "La foto debe ser JPG, PNG o WebP.");
+    const ruta = `productos/${id}/${randomBytes(12).toString("hex")}.${EXTENSION[tipo]}`;
+    let guardado = false;
+    try {
+      await conTransaccion(db, async (cx) => {
+        await bloquear(cx, id);
+        const [[g]] = await cx.query(
+          `SELECT COUNT(*) AS n, MAX(orden) AS ultimo FROM producto_archivo
+            WHERE id_producto = ? AND tipo = 'IMAGEN' AND cara = 'galeria'`,
+          [id]
+        );
+        if (g.n >= MAX_GALERIA) {
+          throw new ErrorApi(
+            409,
+            "LIMITE_GALERIA",
+            `La galería admite hasta ${MAX_GALERIA} fotos. Quita alguna para agregar otra.`
+          );
+        }
+        await almacen.guardar(ruta, archivo.buffer, tipo);
+        guardado = true;
+        await cx.query(
+          `INSERT INTO producto_archivo (id_producto, tipo, cara, ruta, nombre_original, tipo_mime, tamano_bytes, orden)
+           VALUES (?, 'IMAGEN', 'galeria', ?, ?, ?, ?, ?)`,
+          [
+            id,
+            ruta,
+            String(archivo.originalname || "foto").slice(0, 255),
+            tipo,
+            archivo.size,
+            Math.max(ORDEN_GALERIA, Number(g.ultimo ?? 0) + 1)
+          ]
+        );
+      });
+    } catch (e) {
+      if (guardado) await almacen.borrar(ruta).catch(() => {});
+      throw e;
+    }
+    return ficha(id);
+  }
+
+  async function quitarGaleria(idTexto, idArchivoTexto) {
+    const id = idValido(idTexto);
+    const idArchivo = /^[1-9]\d{0,18}$/.test(String(idArchivoTexto)) ? idArchivoTexto : null;
+    const ruta = await conTransaccion(db, async (cx) => {
+      await bloquear(cx, id);
+      if (!idArchivo) return null;
+      const [[f]] = await cx.query(
+        `SELECT ruta FROM producto_archivo
+          WHERE id_archivo_producto = ? AND id_producto = ? AND tipo = 'IMAGEN' AND cara = 'galeria'`,
+        [idArchivo, id]
+      );
+      if (!f) return null;
+      await cx.query("DELETE FROM producto_archivo WHERE id_archivo_producto = ?", [idArchivo]);
+      return f.ruta;
+    });
+    if (!ruta)
+      throw new ErrorApi(404, "NO_ENCONTRADO", "Esa foto no está en la galería del producto.");
+    await almacen.borrar(ruta).catch(() => {});
+    return ficha(id);
+  }
+
   async function quitarFoto(idTexto, cara) {
     const id = idValido(idTexto);
     if (!(cara in CARAS))
@@ -492,7 +568,17 @@ export function crearGestionCatalogo({ db, almacen, reloj }) {
     return catalogo();
   }
 
-  return { catalogo, crear, editar, eliminar, subirFoto, quitarFoto, guardarTematicas };
+  return {
+    catalogo,
+    crear,
+    editar,
+    eliminar,
+    subirFoto,
+    quitarFoto,
+    subirGaleria,
+    quitarGaleria,
+    guardarTematicas
+  };
 }
 
 const envolver = (fn) => (req, res, next) => fn(req, res).catch(next);
@@ -528,6 +614,19 @@ export function rutasGestionCatalogo(deps) {
     subida.single("archivo"),
     envolver(async (req, res) =>
       res.json(await s.subirFoto(req.params.id, req.params.cara, req.file))
+    )
+  );
+  productos.post(
+    "/:id/galeria",
+    subida.single("archivo"),
+    envolver(async (req, res) =>
+      res.status(201).json(await s.subirGaleria(req.params.id, req.file))
+    )
+  );
+  productos.delete(
+    "/:id/galeria/:idArchivo",
+    envolver(async (req, res) =>
+      res.json(await s.quitarGaleria(req.params.id, req.params.idArchivo))
     )
   );
   productos.delete(

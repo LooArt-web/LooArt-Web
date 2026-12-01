@@ -19,7 +19,9 @@ export function crearServicioCatalogo({ db, almacen, reloj }) {
     categoria: { id: p.idCategoria, nombre: p.nombreCategoria },
     imagenPrincipal: p.rutaPrincipal
       ? { url: url(p.rutaPrincipal), textoAlternativo: p.altPrincipal }
-      : null
+      : null,
+    /* Primera foto de trabajos realizados (V005); null si el producto no tiene galería */
+    portada: p.rutaPortada ? { url: url(p.rutaPortada) } : null
   });
 
   return {
