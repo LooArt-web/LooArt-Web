@@ -5,7 +5,7 @@
    * nombre provisional ("Categoría 3", vacío…), se usa el de su tipo de
    * producto para no mostrar textos de relleno al cliente.
    */
-  var POR_MODELO = { termo: "Termos", taza: "Tazas", sticker: "Stickers", pin: "Pines", caja: "Cajas", foto: "Otros" };
+  var POR_MODELO = { termo: "Termos", botella: "Termos", taza: "Tazas", sticker: "Stickers", pin: "Pines", caja: "Cajas", foto: "Otros" };
   function categoriaReal(p) {
     var c = (p.categoria || "").trim();
     if (!c || /^(categor[ií]a|category)\s*\d*$/i.test(c) || /^\[.*\]$/.test(c)) {
@@ -23,7 +23,21 @@
     });
   var carrito = window.LooArt.carrito;
 
-  var estado = { categoria: "Todos", texto: "" };
+  var estado = { categoria: "Todos", texto: "", orden: "recomendados", soloFavoritos: false };
+
+  /* Favoritos (♡): se guardan en este navegador */
+  var CLAVE_FAVORITOS = "looart.favoritos";
+  var favoritos = (function () {
+    try {
+      var f = JSON.parse(localStorage.getItem(CLAVE_FAVORITOS));
+      return Array.isArray(f) ? f.filter(function (x) { return typeof x === "string"; }) : [];
+    } catch (e) { return []; }
+  })();
+  function esFavorito(id) { return favoritos.indexOf(id) !== -1; }
+  function alternarFavorito(id) {
+    if (esFavorito(id)) favoritos.splice(favoritos.indexOf(id), 1); else favoritos.push(id);
+    try { localStorage.setItem(CLAVE_FAVORITOS, JSON.stringify(favoritos)); } catch (e) { /* sin almacenamiento */ }
+  }
 
   var listaCategorias = document.getElementById("categorias");
   var listaProductos = document.getElementById("productos");
@@ -74,32 +88,85 @@
   /* Productos */
   function filtrar() {
     var buscado = normalizar(estado.texto);
-    return productos.filter(function (p) {
+    var lista = productos.filter(function (p) {
+      if (estado.soloFavoritos && !esFavorito(p.id)) return false;
       var coincideCategoria = estado.categoria === "Todos" || p.categoria === estado.categoria;
       var coincideTexto = !buscado ||
         normalizar(p.nombre).indexOf(buscado) !== -1 ||
         normalizar(p.categoria).indexOf(buscado) !== -1;
       return coincideCategoria && coincideTexto;
     });
+    if (estado.orden === "nombre") {
+      lista = lista.slice().sort(function (a, b) { return a.nombre.localeCompare(b.nombre, "es"); });
+    } else if (estado.orden === "minimo") {
+      lista = lista.slice().sort(function (a, b) { return a.minimo - b.minimo; });
+    }
+    return lista;
   }
+
+  /*
+   * Tarjeta: foto, nombre, mínimo y botón "Personalizar" (todo es un enlace),
+   * más el botón ♡ de favoritos encima de la foto (fuera del enlace).
+   */
+  var ICONO_PINCEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5c-1-.7-2.4-.5-3.2.4l-7.4 8.4 1.8 1.8 8.4-7.4c.9-.8 1.1-2.2.4-3.2z" fill="currentColor"/><path d="M9 13.2c-2.2-.2-4 1.4-4.3 3.7-.2 1.4-1 2.3-2.2 2.7 3.8 1.6 8-.1 8.4-4.4z" fill="currentColor"/></svg>';
+  var ICONO_CORAZON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-7.8-10.4A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 7.8 2.6c0 5.8-7.8 10.4-7.8 10.4z" fill="var(--relleno, none)" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>';
 
   function crearTarjeta(p) {
     var li = document.createElement("li");
-    var enlace = crear("a", "tarjeta");
+    var tarjeta = crear("article", "tarjeta");
+    var enlace = crear("a", "tarjeta__enlace");
     enlace.href = "producto.html?id=" + encodeURIComponent(p.id);
 
     var foto = crear("div", "tarjeta__foto");
-    var primerColor = p.colores[0];
-    window.LooArt.vistaPrevia.crear(p, foto, {
-      miniatura: true,
-      estado: { colorHex: primerColor && primerColor.hex, colorNombre: primerColor && primerColor.nombre }
-    });
+    var VP = window.LooArt.vistaPrevia;
+    /* Portada: la primera foto de trabajos realizados; si no hay, la vista previa */
+    var portada = p.fotos && p.fotos.length ? VP.urlImagenSegura(p.fotos[0]) : null;
+    if (portada) {
+      /* Producto completo (sin recortar) sobre un fondo difuminado de la misma foto */
+      foto.classList.add("tarjeta__foto--real");
+      /* Dirección completa: dentro del CSS una ruta relativa se tomaría desde /css/ */
+      var completa = new URL(portada, window.location.href).href;
+      foto.style.setProperty("--fondo-foto", "url(\"" + completa.replace(/["\\]/g, "") + "\")");
+      var img = document.createElement("img");
+      img.src = portada;
+      img.alt = p.nombre + " personalizado por LooArt";
+      img.loading = "lazy";
+      img.decoding = "async";
+      foto.appendChild(img);
+    } else {
+      var primerColor = p.colores[0];
+      VP.crear(p, foto, {
+        miniatura: true,
+        estado: { colorHex: primerColor && primerColor.hex, colorNombre: primerColor && primerColor.nombre }
+      });
+    }
 
     enlace.appendChild(foto);
     enlace.appendChild(crear("h3", "tarjeta__nombre", p.nombre));
     enlace.appendChild(crear("p", "tarjeta__minimo", "Mínimo " + piezas(p.minimo)));
-    enlace.appendChild(crear("span", "tarjeta__accion", "Personalizar"));
-    li.appendChild(enlace);
+    var accion = crear("span", "tarjeta__accion");
+    accion.innerHTML = ICONO_PINCEL;
+    accion.appendChild(document.createTextNode("Personalizar"));
+    enlace.appendChild(accion);
+    tarjeta.appendChild(enlace);
+
+    var corazon = crear("button", "tarjeta__favorito");
+    corazon.type = "button";
+    corazon.innerHTML = ICONO_CORAZON;
+    function pintarCorazon() {
+      var si = esFavorito(p.id);
+      corazon.setAttribute("aria-pressed", String(si));
+      corazon.setAttribute("aria-label", (si ? "Quitar de favoritos: " : "Agregar a favoritos: ") + p.nombre);
+    }
+    pintarCorazon();
+    corazon.addEventListener("click", function () {
+      alternarFavorito(p.id);
+      pintarCorazon();
+      if (estado.soloFavoritos) pintarProductos();
+    });
+    tarjeta.appendChild(corazon);
+
+    li.appendChild(tarjeta);
     return li;
   }
 
@@ -121,7 +188,9 @@
       var texto = estado.texto.trim();
       textoVacio.textContent = texto
         ? "No encontramos productos para “" + texto + "”. Prueba con otra palabra o quita el filtro."
-        : "No hay productos en esta categoría por ahora.";
+        : estado.soloFavoritos
+          ? "Aún no marcas favoritos. Toca el ♡ de un producto para guardarlo aquí."
+          : "No hay productos en esta categoría por ahora.";
       avisoResultado.textContent = "Sin resultados";
     }
   }
@@ -130,6 +199,11 @@
   function pintarCarrito() {
     var n = carrito.contar();
     document.getElementById("conteo").textContent = n;
+    var flotante = document.getElementById("conteo-flotante");
+    if (flotante) {
+      flotante.textContent = n;
+      flotante.parentNode.setAttribute("aria-label", "Ver mi carrito: " + (n === 1 ? "1 producto" : n + " productos"));
+    }
     document.getElementById("barra-conteo").textContent = n === 1 ? "1 producto" : n + " productos";
     document.getElementById("barra").hidden = n === 0;
   }
@@ -142,10 +216,34 @@
   botonLimpiar.addEventListener("click", function () {
     estado.texto = "";
     estado.categoria = "Todos";
+    estado.soloFavoritos = false;
+    document.getElementById("solo-favoritos").checked = false;
     campoBusqueda.value = "";
     pintarCategorias();
     pintarProductos();
     campoBusqueda.focus();
+  });
+
+  /* Menú "Filtros": ordenar y ver solo favoritos */
+  var botonFiltros = document.getElementById("boton-filtros");
+  var panelFiltros = document.getElementById("panel-filtros");
+  function abrirFiltros(si) {
+    panelFiltros.hidden = !si;
+    botonFiltros.setAttribute("aria-expanded", String(si));
+  }
+  botonFiltros.addEventListener("click", function () { abrirFiltros(panelFiltros.hidden); });
+  document.addEventListener("click", function (ev) {
+    if (!panelFiltros.hidden && !ev.target.closest(".filtros-menu")) abrirFiltros(false);
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && !panelFiltros.hidden) { abrirFiltros(false); botonFiltros.focus(); }
+  });
+  panelFiltros.addEventListener("change", function (ev) {
+    if (ev.target.name === "orden") estado.orden = ev.target.value;
+    if (ev.target.id === "solo-favoritos") estado.soloFavoritos = ev.target.checked;
+    var activos = (estado.orden !== "recomendados") + estado.soloFavoritos;
+    botonFiltros.classList.toggle("chip--marcado", activos > 0);
+    pintarProductos();
   });
 
   pintarCategorias();

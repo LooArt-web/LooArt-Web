@@ -34,6 +34,39 @@
   $("minimo").textContent = "Mínimo " + piezas(producto.minimo);
   $("ayuda-cantidad").textContent = "Mínimo " + piezas(producto.minimo);
 
+  /* Descripción y galería de trabajos realizados */
+  if (producto.descripcion) {
+    $("descripcion-producto").textContent = producto.descripcion;
+    $("descripcion-producto").hidden = false;
+  }
+  var fotosGaleria = (producto.fotos || []).map(datos.vistaPrevia.urlImagenSegura).filter(Boolean);
+  if (fotosGaleria.length) {
+    $("galeria").hidden = false;
+    fotosGaleria.forEach(function (src, i) {
+      var li = document.createElement("li");
+      var boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "galeria__boton";
+      boton.setAttribute("aria-label", "Ver foto " + (i + 1) + " de " + fotosGaleria.length + " más grande");
+      var img = document.createElement("img");
+      img.src = src;
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      boton.appendChild(img);
+      boton.addEventListener("click", function () {
+        $("visor-foto-img").src = src;
+        $("visor-foto-img").alt = producto.nombre + ", trabajo realizado " + (i + 1);
+        if ($("visor-foto").showModal) $("visor-foto").showModal();
+        else window.open(src, "_blank", "noopener");
+      });
+      li.appendChild(boton);
+      $("galeria-lista").appendChild(li);
+    });
+    /* Clic fuera de la foto cierra el visor */
+    $("visor-foto").addEventListener("click", function (ev) { if (ev.target === this) this.close(); });
+  }
+
   /* Vista previa: foto real o maqueta que cambia con lo que elige el cliente */
   /* El cliente puede arrastrar su diseño sobre la vista previa (posición libre) */
   var vista = datos.vistaPrevia.crear(producto, $("foto"), { alMover: moverDiseno });
@@ -192,7 +225,7 @@
   }
 
   /* Termos y tazas en 3D: el diseño se puede mover alrededor del cuerpo */
-  var gira3d = (producto.modelo === "termo" || producto.modelo === "taza") &&
+  var gira3d = VP.esCilindrico(producto.modelo) &&
     !!(window.LooArt.visor3d && window.LooArt.visor3d.disponible());
 
   function pintarColocacion() {

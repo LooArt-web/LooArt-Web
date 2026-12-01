@@ -1,18 +1,22 @@
-/* Tokens de diseño de LooArt (mismos valores que las variables de Figma "LooArt tokens") */
+/* Tokens de diseño de LooArt: naranja de marca, menú oscuro y tipografía Poppins */
 :root {
   /* Color */
-  --color-bg: #FBF7F2;
+  --color-bg: #FFF8F2;
   --color-surface: #FFFFFF;
-  --color-ink: #1E1B2B;
-  --color-muted: #5E5A6B;
-  --color-accent: #B8381A;
-  --color-tint: #F3E3DA;
-  --color-line: #E3DCD3;
-  --color-border: #D6CDC2;
-  --color-placeholder: #EFE3D8;
+  --color-ink: #1B1A24;
+  --color-muted: #625D6E;
+  --color-accent: #D9510D;        /* botones y enlaces (contraste con blanco) */
+  --color-accent-texto: #C2410C;  /* texto naranja sobre fondo claro */
+  --color-marca: #F26B21;         /* naranja de la marca: íconos, adornos, insignias */
+  --color-marca-claro: #FF9A4D;   /* naranja sobre fondo oscuro */
+  --color-oscuro: #16151E;        /* menú lateral */
+  --color-tint: #FFE8D8;
+  --color-line: #F1E4D9;
+  --color-border: #E8D8CB;
+  --color-placeholder: #F7EDE5;
 
   /* Tipografía */
-  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-display: "Poppins", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
 
   /* Espaciado (base 4px) */
@@ -25,7 +29,12 @@
 
   /* Formas */
   --radius-field: 12px;
-  --radius-card: 16px;
+  --radius-card: 20px;
+
+  /* Sombras y degradados */
+  --sombra-suave: 0 2px 6px rgba(60, 30, 10, 0.05), 0 10px 28px rgba(60, 30, 10, 0.07);
+  --sombra-elevada: 0 4px 10px rgba(60, 30, 10, 0.08), 0 18px 40px rgba(60, 30, 10, 0.12);
+  --degradado-marca: linear-gradient(135deg, #F47B2E 0%, #D9510D 100%);
   --radius-pill: 999px;
 
   /* Tamaño mínimo táctil */

@@ -539,10 +539,13 @@ window.LooArt.vistaPrevia = (function () {
     g.addEventListener("pointercancel", soltar);
   }
 
+  /* Productos redondos: el diseño gira alrededor del cuerpo (no se voltean) */
+  function esCilindrico(modelo) { return modelo === "termo" || modelo === "botella" || modelo === "taza"; }
+
   /* El reverso también se imprime (playeras, sudaderas, cajas…); pin y sticker no */
   function reversoImprimible(producto) {
     return !!(producto && producto.imagenRecortada && urlImagenSegura(producto.imagenReverso)) &&
-      ["pin", "sticker", "termo", "taza"].indexOf(producto.modelo) === -1;
+      ["pin", "sticker", "termo", "botella", "taza"].indexOf(producto.modelo) === -1;
   }
 
   /* ---------- Maquetas ----------
@@ -552,7 +555,21 @@ window.LooArt.vistaPrevia = (function () {
    *   zona   = [x, y, ancho, alto, radio] de impresión
    */
   var MODELOS = {
+    /* Termo tipo vaso: más ancho arriba, franja de acero abajo, tapa baja */
     termo: function (svg) {
+      el("ellipse", { cx: 160, cy: 302, rx: 52, ry: 7, fill: "#000", "fill-opacity": "0.12" }, svg);
+      el("path", { d: "M124 268 H196 L195 290 Q195 296 188 296 H132 Q125 296 125 290 Z", fill: "#C9CCD1", stroke: "#000", "stroke-opacity": "0.12" }, svg);
+      var cuerpo = el("path", { d: "M106 72 H214 L196 268 H124 Z", stroke: "#000", "stroke-opacity": "0.15", "stroke-width": 1.5 }, svg);
+      el("path", { d: "M118 84 L127 84 L136 258 L131 258 Z", fill: "#FFF", "fill-opacity": "0.22" }, svg);
+      el("rect", { x: 104, y: 60, width: 112, height: 13, rx: 3, fill: "#C9CCD1", stroke: "#000", "stroke-opacity": "0.12" }, svg);
+      el("path", { d: "M108 60 L112 44 H208 L212 60 Z", fill: "#2B2D33" }, svg);
+      el("rect", { x: 144, y: 38, width: 32, height: 8, rx: 3, fill: "#3A3D44" }, svg);
+      return { tinte: [[cuerpo, "fill"]], oscuro: [], zona: [126, 112, 68, 120, 8],
+        superficie: cuerpo, caja: [106, 72, 108, 196], cilindro: true };
+    },
+
+    /* Termo tipo botella: cuerpo recto y tapa alta */
+    botella: function (svg) {
       el("ellipse", { cx: 160, cy: 300, rx: 60, ry: 7, fill: "#000", "fill-opacity": "0.12" }, svg);
       var cuerpo = el("path", { d: "M112 86 H208 L202 282 Q202 294 190 294 H130 Q118 294 118 282 Z", stroke: "#000", "stroke-opacity": "0.15", "stroke-width": 1.5 }, svg);
       el("rect", { x: 122, y: 96, width: 9, height: 180, rx: 4.5, fill: "#FFF", "fill-opacity": "0.22" }, svg);
@@ -854,7 +871,7 @@ window.LooArt.vistaPrevia = (function () {
     var frenteUrl = urlImagenSegura(producto.imagen);
     var reversoUrl = urlImagenSegura(producto.imagenReverso);
     var interactivo = !opciones.miniatura && opciones.interactivo !== false;
-    var esCilindro = producto.modelo === "termo" || producto.modelo === "taza";
+    var esCilindro = esCilindrico(producto.modelo);
     /* Playeras, sudaderas y demás "foto libre": el color pinta toda la prenda,
        no solo la zona donde va el logo */
     var cubreTodo = producto.modelo === "foto";
@@ -1274,7 +1291,7 @@ window.LooArt.vistaPrevia = (function () {
      * de frente y reverso (esas se muestran con el visor de doble cara).
      */
     var V3 = window.LooArt && window.LooArt.visor3d;
-    var cilindro = producto.modelo === "termo" || producto.modelo === "taza";
+    var cilindro = esCilindrico(producto.modelo);
     if (grande && V3 && V3.admite(producto) && (cilindro || !producto.imagenRecortada)) {
       var visor = V3.crear(producto, contenedor, opciones);
       if (visor) return visor;
@@ -1382,6 +1399,7 @@ window.LooArt.vistaPrevia = (function () {
     normalizarDiseno: normalizarDiseno,
     describirDiseno: describirDiseno,
     reversoImprimible: reversoImprimible,
+    esCilindrico: esCilindrico,
     muestraTematica: muestraTematica,
     patronDe: patronDe,
     _patronSvg: patronSvg,

@@ -222,7 +222,7 @@
   font-size: 0.8125rem;
   line-height: 1.35;
 }
-.ajustes__pista span { font-size: 1.125rem; color: var(--color-accent); }
+.ajustes__pista span { font-size: 1.125rem; color: var(--color-accent-texto); }
 .posiciones { display: flex; flex-wrap: wrap; gap: 6px; }
 .posicion {
   min-height: 36px;
@@ -238,3 +238,42 @@
 .posicion:hover { border-color: var(--color-ink); }
 .posicion[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-surface); }
 .posicion:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
+/* ---------- Descripción y galería de trabajos ---------- */
+.descripcion-producto { margin-top: var(--space-2); line-height: 1.5; }
+.galeria { display: grid; gap: var(--space-3); margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--color-line); }
+.galeria h2 { font-size: 1.25rem; }
+.galeria__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.galeria__boton {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1.5px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-placeholder);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.galeria__boton img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.2s; }
+.galeria__boton:hover img { transform: scale(1.05); }
+.galeria__boton:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.visor-foto {
+  max-width: min(92vw, 760px);
+  max-height: 92vh;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+.visor-foto::backdrop { background: rgba(30, 27, 43, 0.7); }
+.visor-foto img { display: block; max-width: 100%; max-height: calc(92vh - 110px); margin: 0 auto; border-radius: 10px; }
+.visor-foto form { display: flex; justify-content: flex-end; margin-top: var(--space-3); }
+@media (prefers-reduced-motion: reduce) { .galeria__boton img { transition: none; } }

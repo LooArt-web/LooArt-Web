@@ -16,7 +16,7 @@
 window.LooArt = window.LooArt || {};
 
 window.LooArt.visor3d = (function () {
-  var TIPOS = { termo: true, taza: true, caja: true, sticker: true };
+  var TIPOS = { termo: true, botella: true, taza: true, caja: true, sticker: true };
   var soporte = null;
 
   function VP() { return window.LooArt.vistaPrevia; }
@@ -64,6 +64,23 @@ window.LooArt.visor3d = (function () {
     for (var q = 0; q < seg; q++) {
       var a0 = base + q * 2, b0 = a0 + 1, a1 = a0 + 2, b1 = a0 + 3;
       if (adentro) m.i.push(a0, b0, a1, a1, b0, b1); else m.i.push(a0, a1, b0, b0, a1, b1);
+    }
+  }
+  /*
+   * Costado de un cono truncado (radio r0 abajo, r1 arriba): el cuerpo de un
+   * termo tipo vaso, más ancho arriba. Mismas coordenadas de textura que cilindro().
+   */
+  function conoTruncado(m, r0, r1, y0, y1, seg) {
+    var base = m.p.length / 3, pend = (r0 - r1) / (y1 - y0), largo = Math.sqrt(1 + pend * pend);
+    for (var j = 0; j <= seg; j++) {
+      var u = j / seg, a = (u - 0.5) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
+      var nx = s / largo, ny = pend / largo, nz = c / largo;
+      vertice(m, r0 * s, y0, r0 * c, nx, ny, nz, u, 1);
+      vertice(m, r1 * s, y1, r1 * c, nx, ny, nz, u, 0);
+    }
+    for (var q = 0; q < seg; q++) {
+      var a0 = base + q * 2, b0 = a0 + 1, a1 = a0 + 2, b1 = a0 + 3;
+      m.i.push(a0, a1, b0, b0, a1, b1);
     }
   }
   function disco(m, r, y, arriba, seg) {
@@ -123,7 +140,44 @@ window.LooArt.visor3d = (function () {
    * lienzo: tamaño de la textura del diseño (proporcional a la superficie real).
    */
   var ESCENAS = {
+    /*
+     * Termo tipo vaso (20/30 oz): cuerpo cónico pintado, más ancho arriba,
+     * franja de acero abajo, aro de acero arriba y tapa baja con deslizador.
+     */
     termo: function () {
+      var rAbajo = 0.385, rArriba = 0.5;
+      var cuerpo = malla(), acero = malla(), tapa = malla(), deslizador = malla(), deslizadorResto = malla();
+      /* Franja de acero inferior y fondo */
+      conoTruncado(acero, 0.375, rAbajo, -1.22, -1.02, 64);
+      disco(acero, 0.375, -1.22, false, 48);
+      /* Cuerpo con el color y el diseño */
+      conoTruncado(cuerpo, rAbajo, rArriba, -1.02, 1.0, 128);
+      /* Aro de acero de la boca */
+      conoTruncado(acero, rArriba, rArriba + 0.008, 1.0, 1.1, 96);
+      /* Tapa: ceja, cuerpo bajo y superficie con un hundido al centro */
+      anillo(tapa, rArriba - 0.02, rArriba + 0.008, 1.1, 96);
+      conoTruncado(tapa, rArriba - 0.02, rArriba - 0.05, 1.1, 1.2, 96);
+      anillo(tapa, rArriba - 0.16, rArriba - 0.05, 1.2, 96);
+      cilindro(tapa, rArriba - 0.16, 1.16, 1.2, 64, true);
+      disco(tapa, rArriba - 0.16, 1.16, true, 64);
+      /* Deslizador para beber, al frente */
+      prisma(deslizador, deslizadorResto, 0.26, 0.05, 0.12, 1.2);
+      deslizador.p = deslizador.p.map(function (v, k) { return k % 3 === 2 ? v + 0.33 : v; });
+      deslizadorResto.p = deslizadorResto.p.map(function (v, k) { return k % 3 === 2 ? v + 0.33 : v; });
+      return {
+        partes: [
+          { m: cuerpo, color: "base", tex: "cuerpo", brillo: 0.55 },
+          { m: acero, color: "#C9CCD1", brillo: 0.95 },
+          { m: tapa, color: "#2B2D33", brillo: 0.6 },
+          { m: deslizador, color: "#3A3D44", brillo: 0.6 },
+          { m: deslizadorResto, color: "#3A3D44", brillo: 0.6 }
+        ],
+        lienzo: [2048, Math.round(2048 * 2.02 / (2 * Math.PI * (rAbajo + rArriba) / 2))],
+        envuelve: true, alto: 2.55, ancho: 1.1, centroY: 0, piso: -1.22, radioSombra: 0.6
+      };
+    },
+    /* Termo tipo botella: cuerpo recto, cuello de acero y tapa alta */
+    botella: function () {
       var r = 0.48, cuerpo = malla(), tapa = malla(), base = malla(), cuello = malla();
       cilindro(cuerpo, r, -1.15, 1.05, 96);
       disco(base, r, -1.15, false, 64);
@@ -438,7 +492,8 @@ window.LooArt.visor3d = (function () {
       texReverso = textura(gl, lienzoReverso);
     }
 
-    var estado = { yaw: -0.35, pitch: 0.16 };
+    /* Termos y tazas empiezan de frente, con el diseño al centro; cajas y stickers, en tres cuartos */
+    var estado = { yaw: escena.envuelve ? 0 : -0.35, pitch: 0.16 };
     var colorBase = "#F4F1EC";
     var pendiente = false;
 

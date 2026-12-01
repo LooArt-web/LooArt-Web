@@ -10,64 +10,170 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/catalogo.css">
   <link rel="stylesheet" href="css/panel.css">
+  <link rel="stylesheet" href="css/tema.css">
 </head>
 <body class="app">
 
   <!-- Menú del cliente (igual en index.html, mis-cotizaciones.html y cotizacion.html) -->
   <aside class="menu-app">
-    <a class="logo" href="index.html" aria-label="LooArt, ir al catálogo">Loo<span>Art</span></a>
+    <button class="menu-app__hamburguesa" type="button" aria-expanded="false" aria-controls="cajon-menu" aria-label="Abrir menú">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <a class="logo logo--marca" href="index.html" aria-label="LooArt, ir al catálogo">
+      <svg class="logo__icono" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path d="M23.5 4.5C12.7 4.5 4.5 12.8 4.5 23.2c0 10.2 7.8 18.3 17.4 18.3 2.6 0 4-1.6 4-3.5 0-2.3-1.9-2.9-1.9-5 0-1.9 1.5-3.3 3.6-3.3h4.6c5.6 0 9.8-4.3 9.8-9.8 0-8.6-8.2-15.4-18.5-15.4z" fill="#F26B21"/>
+        <circle cx="13.5" cy="22" r="3.1" fill="#16151E"/><circle cx="17.5" cy="13.2" r="3" fill="#16151E"/>
+        <circle cx="27" cy="11" r="3" fill="#16151E"/><circle cx="34.6" cy="17.4" r="2.7" fill="#16151E"/>
+        <path d="M45 9.5 31.2 27.3" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M30.3 26.4c-2.8-.5-5.2 1.4-5.6 4.3-.3 2.1-1.6 3.4-3.3 3.9 5 2 10.6-.2 11.5-5.4z" fill="#FF9A4D"/>
+      </svg>
+      <strong class="logo__texto">Loo<em>Art</em></strong>
+    </a>
+    <a class="menu-app__carrito" href="cotizacion.html" aria-label="Ver mi carrito">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.1a1 1 0 0 0 1 .9h8.8a1 1 0 0 0 1-.8L20 8H6.1M9.5 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM17 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span class="menu-app__carrito-conteo" data-conteo>0</span>
+    </a>
     <nav class="nav" aria-label="Principal">
       <a class="nav__enlace" href="index.html" aria-current="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5a1.5 1.5 0 0 1-1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
         Catálogo
       </a>
       <a class="nav__enlace" href="mis-cotizaciones.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>
         Mis cotizaciones
       </a>
       <a class="nav__enlace" href="cotizacion.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.1a1 1 0 0 0 1 .9h8.8a1 1 0 0 0 1-.8L20 8H6.1M9.5 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM17 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.1a1 1 0 0 0 1 .9h8.8a1 1 0 0 0 1-.8L20 8H6.1M9.5 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM17 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></svg>
         Mi carrito
         <span class="nav__conteo" id="conteo" aria-label="productos">0</span>
       </a>
     </nav>
     <p class="menu-app__usuario" id="menu-usuario"></p>
+    <div class="menu-app__inspira" aria-hidden="true">
+      <svg class="menu-app__foco" viewBox="0 0 48 48"><path d="M24 12a10 10 0 0 0-6 18c1.3 1 2 2.3 2 3.8V35h8v-1.2c0-1.5.7-2.8 2-3.8a10 10 0 0 0-6-18zM20 39h8M21.5 43h5M24 4v3M9 10l2.2 2.2M39 10l-2.2 2.2M5 24h3M40 24h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p>Diseña, imagina<br>y personaliza</p>
+      <small>con <strong>LooArt</strong></small>
+      <svg class="menu-app__trazo" viewBox="0 0 120 12"><path d="M3 9c30-6 70-8 114-5" fill="none" stroke="#F26B21" stroke-width="3" stroke-linecap="round"/></svg>
+    </div>
+
+    <!-- Menú desplegable del celular (botón ☰) -->
+    <div class="cajon" id="cajon-menu" hidden>
+      <div class="cajon__panel" role="dialog" aria-modal="true" aria-label="Menú">
+        <div class="cajon__cabecera">
+          <a class="logo logo--marca" href="index.html" aria-label="LooArt, ir al catálogo">
+      <svg class="logo__icono" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path d="M23.5 4.5C12.7 4.5 4.5 12.8 4.5 23.2c0 10.2 7.8 18.3 17.4 18.3 2.6 0 4-1.6 4-3.5 0-2.3-1.9-2.9-1.9-5 0-1.9 1.5-3.3 3.6-3.3h4.6c5.6 0 9.8-4.3 9.8-9.8 0-8.6-8.2-15.4-18.5-15.4z" fill="#F26B21"/>
+        <circle cx="13.5" cy="22" r="3.1" fill="#16151E"/><circle cx="17.5" cy="13.2" r="3" fill="#16151E"/>
+        <circle cx="27" cy="11" r="3" fill="#16151E"/><circle cx="34.6" cy="17.4" r="2.7" fill="#16151E"/>
+        <path d="M45 9.5 31.2 27.3" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M30.3 26.4c-2.8-.5-5.2 1.4-5.6 4.3-.3 2.1-1.6 3.4-3.3 3.9 5 2 10.6-.2 11.5-5.4z" fill="#FF9A4D"/>
+      </svg>
+      <strong class="logo__texto">Loo<em>Art</em></strong>
+    </a>
+          <button class="cajon__cerrar" type="button" aria-label="Cerrar menú">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <nav class="cajon__nav" aria-label="Menú">
+      <a class="cajon__enlace" href="index.html" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5a1.5 1.5 0 0 1-1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+        Catálogo
+      </a>
+      <a class="cajon__enlace" href="mis-cotizaciones.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>
+        Mis cotizaciones
+      </a>
+      <a class="cajon__enlace" href="cotizacion.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.1a1 1 0 0 0 1 .9h8.8a1 1 0 0 0 1-.8L20 8H6.1M9.5 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM17 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        Mi carrito
+        <span class="cajon__conteo" data-conteo aria-label="productos">0</span>
+      </a>
+    </nav>
+        <div class="cajon__inspira" aria-hidden="true">
+      <svg class="menu-app__foco" viewBox="0 0 48 48"><path d="M24 12a10 10 0 0 0-6 18c1.3 1 2 2.3 2 3.8V35h8v-1.2c0-1.5.7-2.8 2-3.8a10 10 0 0 0-6-18zM20 39h8M21.5 43h5M24 4v3M9 10l2.2 2.2M39 10l-2.2 2.2M5 24h3M40 24h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p>Diseña, imagina<br>y personaliza</p>
+      <small>con <strong>LooArt</strong></small>
+      <svg class="menu-app__trazo" viewBox="0 0 120 12"><path d="M3 9c30-6 70-8 114-5" fill="none" stroke="#F26B21" stroke-width="3" stroke-linecap="round"/></svg>
+    </div>
+      </div>
+    </div>
   </aside>
 
   <main class="principal catalogo" id="catalogo">
-    <header class="principal__cabecera">
+    <header class="principal__cabecera cabecera-catalogo">
       <div>
         <h1>Catálogo</h1>
         <p class="principal__subtitulo">Elige un producto, cuéntanos tu idea y recibe tu cotización por WhatsApp.</p>
       </div>
+      <!-- Adorno: pinceladas naranjas y una playera de línea -->
+      <svg class="cabecera-catalogo__adorno" viewBox="0 0 360 170" aria-hidden="true" focusable="false">
+        <path d="M70 150c40-40 95-82 160-118 12-7 22 3 13 12-48 44-98 76-160 116-10 6-20-2-13-10z" fill="#F26B21" opacity=".9"/>
+        <path d="M118 158c36-30 82-62 132-88 9-5 16 4 9 10-38 30-78 56-128 86-8 5-18-2-13-8z" fill="#FF9A4D" opacity=".75"/>
+        <path d="M40 128c22-16 46-30 70-42 6-3 10 3 5 7-20 15-42 29-66 41-6 3-12-2-9-6z" fill="#F26B21" opacity=".55"/>
+        <g fill="none" stroke="#16151E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M238 30l26-12c4 10 14 16 24 16s20-6 24-16l26 12 18 34-24 12-8-14v76h-72V62l-8 14-24-12z"/>
+          <path d="M342 98l10 8M330 116l12 2"/>
+        </g>
+      </svg>
+      <a class="carrito-flotante" href="cotizacion.html" aria-label="Ver mi carrito">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.1a1 1 0 0 0 1 .9h8.8a1 1 0 0 0 1-.8L20 8H6.1M9.5 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zM17 21a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        <span class="carrito-flotante__conteo" id="conteo-flotante">0</span>
+      </a>
     </header>
 
     <section class="como-funciona" aria-labelledby="como-titulo">
       <h2 id="como-titulo">¿Cómo funciona?</h2>
-      <ol class="pasos">
-        <li class="paso"><strong>Elige tus productos</strong><span>Explora el catálogo y agrega los que necesites.</span></li>
-        <li class="paso"><strong>Personalízalos</strong><span>Color, cantidad, temática y tu propio diseño.</span></li>
-        <li class="paso"><strong>Recibe tu cotización</strong><span>Te llega un folio y la enviamos por WhatsApp.</span></li>
+      <ol class="pasos pasos--iconos">
+        <li class="paso">
+          <svg class="paso__icono" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 6h3.5l3.2 15.2a1.5 1.5 0 0 0 1.5 1.2h12.2a1.5 1.5 0 0 0 1.5-1.1L28 11H8.2M12.5 28a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM23 28a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          <strong>Elige tus productos</strong><span>Explora el catálogo y agrega los que necesites.</span>
+        </li>
+        <li class="paso">
+          <svg class="paso__icono" viewBox="0 0 32 32" aria-hidden="true"><path d="M15.5 4C8.6 4 3.5 9.3 3.5 15.8s5 11.7 11.1 11.7c1.7 0 2.6-1 2.6-2.3 0-1.5-1.2-1.9-1.2-3.2 0-1.2 1-2.1 2.3-2.1h3c3.6 0 6.3-2.8 6.3-6.3C27.6 8.4 22.3 4 15.5 4z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="9.5" cy="15" r="1.7" fill="currentColor"/><circle cx="12" cy="9.6" r="1.7" fill="currentColor"/><circle cx="18" cy="8.4" r="1.7" fill="currentColor"/><path d="M30 6 21 18" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+          <strong>Personalízalos</strong><span>Color, cantidad, temática y tu propio diseño.</span>
+        </li>
+        <li class="paso">
+          <svg class="paso__icono" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5A12.5 12.5 0 0 0 5.2 22.3L3.5 28.5l6.4-1.7A12.5 12.5 0 1 0 16 3.5z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M11.6 9.8c.4-.4 1.1-.4 1.4.1l1.3 2.4c.2.4.1.9-.2 1.2l-.8.8c.8 1.8 2.3 3.3 4.1 4.1l.8-.8c.3-.3.8-.4 1.2-.2l2.4 1.3c.5.3.5 1 .1 1.4l-1 1c-1 1-2.6 1.2-3.9.5a14 14 0 0 1-6.3-6.3c-.7-1.3-.5-2.9.5-3.9z" fill="currentColor"/></svg>
+          <strong>Recibe tu cotización</strong><span>Te llega un folio y la enviamos por WhatsApp.</span>
+        </li>
       </ol>
     </section>
 
     <section class="catalogo__productos" aria-labelledby="productos-titulo">
       <h2 class="solo-lectores" id="productos-titulo">Productos</h2>
 
+      <div class="buscador buscador--grande">
+        <label for="buscar" class="solo-lectores">Buscar producto</label>
+        <svg class="buscador__icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="buscar" type="search" placeholder="Buscar producto, ej. termo" autocomplete="off">
+      </div>
+
       <div class="filtros-catalogo">
         <nav aria-label="Categorías de productos">
           <ul class="categorias" id="categorias"></ul>
         </nav>
-        <div class="buscador">
-          <label for="buscar" class="solo-lectores">Buscar producto</label>
-          <input id="buscar" type="search" placeholder="Buscar producto, ej. termo" autocomplete="off">
+        <div class="filtros-menu">
+          <button class="chip filtros-menu__boton" id="boton-filtros" type="button" aria-expanded="false" aria-controls="panel-filtros">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Filtros
+            <svg class="filtros-menu__flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="filtros-menu__panel" id="panel-filtros" hidden>
+            <fieldset>
+              <legend>Ordenar por</legend>
+              <label><input type="radio" name="orden" value="recomendados" checked> Recomendados</label>
+              <label><input type="radio" name="orden" value="nombre"> Nombre (A–Z)</label>
+              <label><input type="radio" name="orden" value="minimo"> Menor mínimo de piezas</label>
+            </fieldset>
+            <label class="filtros-menu__casilla"><input type="checkbox" id="solo-favoritos"> Solo mis favoritos ♡</label>
+          </div>
         </div>
       </div>
 

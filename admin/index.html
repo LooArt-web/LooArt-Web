@@ -10,16 +10,26 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="../css/tokens.css">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/admin.css">
+  <link rel="stylesheet" href="../css/admin-tema.css">
 </head>
-<body>
+<body class="acceso-app">
   <main class="acceso">
     <div class="acceso__tarjeta">
-      <a class="logo" href="../index.html">Loo<span>Art</span></a>
+      <a class="logo logo--marca" href="../index.html" aria-label="LooArt, ir al sitio">
+        <svg class="logo__icono" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path d="M23.5 4.5C12.7 4.5 4.5 12.8 4.5 23.2c0 10.2 7.8 18.3 17.4 18.3 2.6 0 4-1.6 4-3.5 0-2.3-1.9-2.9-1.9-5 0-1.9 1.5-3.3 3.6-3.3h4.6c5.6 0 9.8-4.3 9.8-9.8 0-8.6-8.2-15.4-18.5-15.4z" fill="#F26B21"/>
+        <circle cx="13.5" cy="22" r="3.1" fill="#FFFFFF"/><circle cx="17.5" cy="13.2" r="3" fill="#FFFFFF"/>
+        <circle cx="27" cy="11" r="3" fill="#FFFFFF"/><circle cx="34.6" cy="17.4" r="2.7" fill="#FFFFFF"/>
+        <path d="M45 9.5 31.2 27.3" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M30.3 26.4c-2.8-.5-5.2 1.4-5.6 4.3-.3 2.1-1.6 3.4-3.3 3.9 5 2 10.6-.2 11.5-5.4z" fill="#FF9A4D"/>
+      </svg>
+        <strong class="logo__texto">Loo<em>Art</em></strong>
+      </a>
       <h1 id="titulo">Acceso al panel</h1>
       <p class="ayuda" id="ayuda"></p>
 
