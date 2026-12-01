@@ -144,6 +144,8 @@ body.acceso-app {
     text-align: center;
   }
   .admin-lateral__nav .admin-enlace svg { width: 22px; height: 22px; }
+  /* Con 6 secciones (incluida Usuarios) cada botón mide ~60 px: la etiqueta se parte en vez de encimarse */
+  .admin-lateral__nav .admin-enlace span { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
   .admin-lateral__nav .admin-enlace:hover { background: var(--color-tint); color: var(--color-ink); }
   .admin-lateral__nav .admin-enlace[aria-current="page"],
   .admin-lateral__nav .admin-enlace[aria-current="page"]:hover { color: #fff; }
