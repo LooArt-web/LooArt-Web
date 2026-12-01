@@ -22,7 +22,7 @@ import { aCentavos, aTextoDecimal } from "../../dominio/dinero.js";
 import { hoyMx } from "../../dominio/fechas.js";
 import { detectarImagen, EXTENSION } from "../../dominio/archivos.js";
 
-const MAQUETAS = ["termo", "taza", "pin", "caja", "sticker", "foto"];
+export const MAQUETAS = ["termo", "taza", "pin", "caja", "sticker", "foto"];
 const MOTIVOS = ["puntos", "estrellas", "flores", "rayas", "cuadros", "corazones", "ondas"];
 const CARAS = { frente: 1, reverso: 2 };
 const importe = z.string().regex(/^\d{1,9}(\.\d{1,2})?$/);
