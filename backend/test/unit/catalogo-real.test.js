@@ -69,3 +69,16 @@ test("el catálogo de Luis: 11 productos, maquetas válidas y cada foto existe (
   assert.deepEqual(fichaDe(termo).mayoreo, { desde: 12, precio: "160.00" });
   assert.equal(fichaDe(termo).precio, "180.00");
 });
+
+test("exigirV005: con registro de migraciones sin V005 se detiene con un mensaje claro", async () => {
+  const { exigirV005 } = await import("../../src/catalogo-real.js");
+  const bd = (tabla, versiones) => ({
+    query: async (sql) =>
+      /information_schema/.test(sql)
+        ? [[{ n: tabla ? 1 : 0 }]]
+        : [versiones.map((version) => ({ version }))]
+  });
+  await assert.rejects(exigirV005(bd(true, ["V001", "V004"])), /Preparar BD de producción/);
+  await exigirV005(bd(true, ["V004", "V005"]));
+  await exigirV005(bd(false, [])); // sin registro (bases de prueba): decide la propia BD
+});

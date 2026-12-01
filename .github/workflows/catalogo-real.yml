@@ -14,6 +14,11 @@ on:
 permissions:
   contents: read
 
+# Dos corridas a la vez podrían subir la misma foto dos veces: una espera a la otra
+concurrency:
+  group: catalogo-real
+  cancel-in-progress: false
+
 jobs:
   cargar:
     if: inputs.confirmacion == 'CARGAR-CATALOGO'

@@ -46,11 +46,30 @@ export function fichaDe(p) {
   };
 }
 
+/**
+ * La galería y la maqueta 'botella' necesitan V005. Si la base lleva registro de
+ * migraciones (producción) y no la tiene, se detiene antes de escribir nada.
+ */
+export async function exigirV005(db) {
+  const [[{ n }]] = await db.query(
+    `SELECT COUNT(*) AS n FROM information_schema.tables
+      WHERE table_schema = 'looart1' AND table_name = 'migraciones_aplicadas'`
+  );
+  if (!n) return;
+  const [filas] = await db.query("SELECT version FROM looart1.migraciones_aplicadas");
+  if (!filas.some((f) => f.version === "V005")) {
+    throw new Error(
+      "La base no tiene V005 (galería y maqueta botella). Corre antes el workflow “Preparar BD de producción”."
+    );
+  }
+}
+
 export async function cargarCatalogoReal(
   { db, almacen, reloj },
   { productos },
   dir = DIR_CATALOGO_REAL
 ) {
+  await exigirV005(db);
   const gestion = crearGestionCatalogo({ db, almacen, reloj });
   const r = { productosNuevos: 0, productosExistentes: 0, fotosSubidas: 0 };
 
