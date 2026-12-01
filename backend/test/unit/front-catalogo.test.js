@@ -53,3 +53,20 @@ test("leerFavoritos tolera datos dañados o de otro tipo", () => {
   assert.deepEqual([...U.leerFavoritos('["1", 2, null, "3"]')], ["1", "3"]);
   assert.deepEqual([...U.leerFavoritos(null)], []);
 });
+
+test("mensaje sin resultados: distingue búsqueda, sin favoritos y favoritos fuera de la categoría", () => {
+  assert.match(U.mensajeVacio(P, { ...base, texto: "xyz" }, []), /“xyz”/);
+  assert.match(U.mensajeVacio(P, { ...base, soloFavoritos: true }, []), /Aún no marcas favoritos/);
+  // Favoritos que ya no existen (o están ocultos) cuentan como "aún no marcas"
+  assert.match(U.mensajeVacio(P, { ...base, soloFavoritos: true }, ["999"]), /Aún no marcas favoritos/);
+  const fueraDeCategoria = U.mensajeVacio(P, { ...base, soloFavoritos: true, categoria: "Pines" }, ["1"]);
+  assert.match(fueraDeCategoria, /favoritos/);
+  assert.doesNotMatch(fueraDeCategoria, /Aún no marcas/);
+  assert.match(U.mensajeVacio(P, { ...base, categoria: "Vacía" }, []), /No hay productos en esta categoría/);
+});
+
+test("filtros activos: cuenta orden distinto y solo favoritos; Limpiar los deja en cero", () => {
+  assert.equal(U.filtrosActivos(base), 0);
+  assert.equal(U.filtrosActivos({ ...base, soloFavoritos: true }), 1);
+  assert.equal(U.filtrosActivos({ ...base, orden: "nombre", soloFavoritos: true }), 2);
+});

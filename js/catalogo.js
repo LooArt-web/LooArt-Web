@@ -32,7 +32,31 @@ window.LooArt.catalogoUtil = (function () {
     return lista;
   }
 
-  return { normalizar: normalizar, leerFavoritos: leerFavoritos, filtrarYOrdenar: filtrarYOrdenar };
+  /* Texto cuando no hay resultados: explica cuál filtro dejó la lista vacía */
+  function mensajeVacio(productos, estado, favoritos) {
+    var texto = String(estado.texto || "").trim();
+    if (texto) return "No encontramos productos para “" + texto + "”. Prueba con otra palabra o quita el filtro.";
+    if (estado.soloFavoritos) {
+      var tieneFavoritos = productos.some(function (p) { return favoritos.indexOf(p.id) !== -1; });
+      return tieneFavoritos
+        ? "Ninguno de tus favoritos está en esta categoría. Elige “Todos” para verlos."
+        : "Aún no marcas favoritos. Toca el ♡ de un producto para guardarlo aquí.";
+    }
+    return "No hay productos en esta categoría por ahora.";
+  }
+
+  /* Cuántas opciones del menú "Filtros" difieren de las de inicio */
+  function filtrosActivos(estado) {
+    return (estado.orden !== "recomendados" ? 1 : 0) + (estado.soloFavoritos ? 1 : 0);
+  }
+
+  return {
+    normalizar: normalizar,
+    leerFavoritos: leerFavoritos,
+    filtrarYOrdenar: filtrarYOrdenar,
+    mensajeVacio: mensajeVacio,
+    filtrosActivos: filtrosActivos
+  };
 })();
 
 window.LooArt.alCargarCatalogo(function () {
@@ -203,12 +227,7 @@ window.LooArt.alCargarCatalogo(function () {
         ? "1 producto encontrado"
         : visibles.length + " productos encontrados";
     } else {
-      var texto = estado.texto.trim();
-      textoVacio.textContent = texto
-        ? "No encontramos productos para “" + texto + "”. Prueba con otra palabra o quita el filtro."
-        : estado.soloFavoritos
-          ? "Aún no marcas favoritos. Toca el ♡ de un producto para guardarlo aquí."
-          : "No hay productos en esta categoría por ahora.";
+      textoVacio.textContent = util.mensajeVacio(productos, estado, favoritos);
       avisoResultado.textContent = "Sin resultados";
     }
   }
@@ -236,6 +255,7 @@ window.LooArt.alCargarCatalogo(function () {
     estado.categoria = "Todos";
     estado.soloFavoritos = false;
     document.getElementById("solo-favoritos").checked = false;
+    marcarFiltros();
     campoBusqueda.value = "";
     pintarCategorias();
     pintarProductos();
@@ -244,6 +264,9 @@ window.LooArt.alCargarCatalogo(function () {
 
   /* Menú "Filtros": ordenar y ver solo favoritos */
   var botonFiltros = document.getElementById("boton-filtros");
+  function marcarFiltros() {
+    botonFiltros.classList.toggle("chip--marcado", util.filtrosActivos(estado) > 0);
+  }
   var panelFiltros = document.getElementById("panel-filtros");
   function abrirFiltros(si) {
     panelFiltros.hidden = !si;
@@ -259,8 +282,7 @@ window.LooArt.alCargarCatalogo(function () {
   panelFiltros.addEventListener("change", function (ev) {
     if (ev.target.name === "orden") estado.orden = ev.target.value;
     if (ev.target.id === "solo-favoritos") estado.soloFavoritos = ev.target.checked;
-    var activos = (estado.orden !== "recomendados") + estado.soloFavoritos;
-    botonFiltros.classList.toggle("chip--marcado", activos > 0);
+    marcarFiltros();
     pintarProductos();
   });
 
