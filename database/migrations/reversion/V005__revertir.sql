@@ -4,10 +4,20 @@
 --  el primer ALTER falla (3819) y la base queda sin cambios. Antes de revertir,
 --  cambia esas maquetas y quita esas fotos desde el panel.
 --  Correr SIN --force, para que se detenga en el primer error.
+--  El registro de V005 en migraciones_aplicadas no se borra aquí: si después
+--  se quiere volver a aplicar con `npm run migrar`, hay que quitar esa fila.
 -- =====================================================================
 USE looart1;
 
--- 1. Comprobación sin cambios: las reglas viejas, con otro nombre, contra los datos actuales
+-- 0. Si hay datos que dependen de V005, error 1242 a propósito y nada cambia.
+--    (Mensaje: "Subquery returns more than 1 row" = quita antes las fotos de galería
+--    y cambia la maqueta 'botella'.)
+SELECT IF(EXISTS (SELECT 1 FROM productos WHERE maqueta = 'botella')
+          OR EXISTS (SELECT 1 FROM producto_archivo WHERE cara = 'galeria'),
+          (SELECT 1 UNION ALL SELECT 2),
+          0) AS hay_datos_de_v005;
+
+-- 1. Segunda comprobación sin cambios: las reglas viejas, con otro nombre, contra los datos
 ALTER TABLE productos
   ADD CONSTRAINT chk_v005_revertir_maqueta
     CHECK (maqueta IN ('termo', 'taza', 'pin', 'caja', 'sticker', 'foto'));

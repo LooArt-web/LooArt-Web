@@ -25,9 +25,11 @@ INSERT INTO producto_archivo (id_producto, tipo, cara, ruta, nombre_original, ti
 -- ERROR 1: maqueta desconocida (3819)
 UPDATE productos SET maqueta = 'playera' WHERE id_producto = 950;
 
--- ERROR 2: una foto de galería no puede usar el orden del frente o el reverso (3819)
+-- ERROR 2: la galería empieza en orden 3, aunque el producto no tenga frente ni reverso (3819).
+-- Se usa otro producto sin fotos para que solo pueda fallar la CHECK (no la UNIQUE de orden).
+INSERT INTO productos (id_producto, id_categoria, nombre, maqueta) VALUES (951, 950, 'Sin fotos', 'caja');
 INSERT INTO producto_archivo (id_producto, tipo, cara, ruta, nombre_original, tipo_mime, tamano_bytes, orden)
-  VALUES (950, 'IMAGEN', 'galeria', 'productos/950/g0.jpg', 'g0.jpg', 'image/jpeg', 1000, 2);
+  VALUES (951, 'IMAGEN', 'galeria', 'productos/951/g0.jpg', 'g0.jpg', 'image/jpeg', 1000, 2);
 
 -- ERROR 3: la galería solo lleva imágenes, no modelos 3D (3819)
 INSERT INTO producto_archivo (id_producto, tipo, cara, ruta, nombre_original, tipo_mime, tamano_bytes, orden)
