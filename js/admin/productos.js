@@ -152,10 +152,20 @@ window.LooArt.admin.alEntrar("productos", function () {
       var li = crear("li", "producto-fila" + (p.visible === false ? " producto-fila--oculto" : ""));
 
       var cajaFoto = crear("div", "producto-fila__foto");
-      datos.vistaPrevia.crear(p, cajaFoto, {
-        miniatura: true,
-        estado: { colorHex: p.colores[0] && p.colores[0].hex }
-      });
+      var portada = !p.imagen && p.fotos && p.fotos[0] ? datos.vistaPrevia.urlImagenSegura(p.fotos[0]) : null;
+      if (portada) {
+        var img = document.createElement("img");
+        /* Rutas relativas del sitio: el panel está en /admin/ */
+        img.src = /^(data:|https:)/i.test(portada) ? portada : "../" + portada;
+        img.alt = "";
+        img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:10px";
+        cajaFoto.appendChild(img);
+      } else {
+        datos.vistaPrevia.crear(p, cajaFoto, {
+          miniatura: true,
+          estado: { colorHex: p.colores[0] && p.colores[0].hex }
+        });
+      }
       li.appendChild(cajaFoto);
 
       var info = crear("div", "producto-fila__info");
@@ -246,14 +256,14 @@ window.LooArt.admin.alEntrar("productos", function () {
   }
 
   function pintarFoto() {
-    var sinRecorteTipo = ["termo", "taza"].indexOf($("modelo").value) !== -1;
+    var sinRecorteTipo = datos.vistaPrevia.esCilindrico($("modelo").value);
     var segura = recorte && !sinRecorteTipo ? null : datos.vistaPrevia.urlImagenSegura(foto);
     $("foto-vista").hidden = !segura;
     if (segura) $("foto-vista").src = segura;
     $("quitar-foto").hidden = !foto && !recorte;
 
     /* Termos y tazas giran el diseño: no necesitan reverso */
-    var cilindro = ["termo", "taza"].indexOf($("modelo").value) !== -1;
+    var cilindro = datos.vistaPrevia.esCilindrico($("modelo").value);
     $("piezas-foto").hidden = !recorte || cilindro;
     $("intercambiar-foto").hidden = !(recorte && recorte.reverso) || cilindro;
     $("subir-reverso").hidden = !recorte || cilindro;
@@ -502,7 +512,8 @@ window.LooArt.admin.alEntrar("productos", function () {
    *  - pin, caja y sticker: se puede recortar frente y reverso.
    */
   var AYUDA_MODELO = {
-    termo: "El cliente verá un termo 3D que gira 360°, con su color y su diseño envolviendo el cuerpo.",
+    termo: "El cliente verá un termo tipo vaso en 3D (más ancho arriba, con tapa baja) que gira 360°, con su color y su diseño envolviendo el cuerpo.",
+    botella: "El cliente verá un termo tipo botella en 3D (cuerpo recto, tapa alta) que gira 360°, con su color y su diseño envolviendo el cuerpo.",
     taza: "El cliente verá una taza 3D con asa que gira 360°, con su color y su diseño alrededor.",
     pin: "Pin redondo con frente y reverso. Si subes un mockup con las dos caras, se recortan y se voltea.",
     caja: "Prisma 3D con el diseño al frente. Con fotos de frente y reverso se usa el visor de doble cara.",
@@ -513,7 +524,7 @@ window.LooArt.admin.alEntrar("productos", function () {
   var modeloAnterior = null;
   function pintarModelo() {
     var m = $("modelo").value;
-    var bloqueado = m === "termo" || m === "taza";
+    var bloqueado = datos.vistaPrevia.esCilindrico(m);
     var casilla = $("quitar-fondo");
     if (bloqueado) {
       if (!casilla.disabled) recorteElegido = casilla.checked;

@@ -88,7 +88,7 @@
 
   .doc__encabezado { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12mm; }
   .doc__marca { font: 700 24pt var(--font-display); }
-  .doc__marca span { color: var(--color-accent); }
+  .doc__marca span { color: var(--color-accent-texto); }
   .doc__folio { text-align: right; }
   .doc__folio strong { display: block; font: 700 16pt var(--font-display); letter-spacing: 0.04em; }
 

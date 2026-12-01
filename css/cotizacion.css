@@ -28,7 +28,7 @@
   padding: 0 var(--space-3);
   border: 0;
   background: none;
-  color: var(--color-accent);
+  color: var(--color-accent-texto);
   font: 600 0.875rem var(--font-body);
   text-decoration: underline;
   cursor: pointer;

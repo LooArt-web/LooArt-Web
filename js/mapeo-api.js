@@ -45,6 +45,8 @@ window.LooArt.mapeo = (function () {
       precio: rangos.length ? Number(rangos[0].precioUnitario) : 0,
       mayoreo: rangos.length > 1 ? { desde: rangos[1].desde, precio: Number(rangos[1].precioUnitario) } : null,
       imagenReverso: reverso ? reverso.url : null,
+      /* Trabajos realizados (portada y galería): la API aún no los ofrece */
+      fotos: [],
       variantes: variantes
     };
     /* Geometría de la foto recortada en el panel (zonas, tamaños, borde): campos imagen* */

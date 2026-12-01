@@ -123,7 +123,7 @@ window.LooArt.admin.alEntrar("dashboard", function () {
       var x = mi + i * paso + (paso - ancho) / 2;
       var alto = altoUtil * (d.valor / tope);
       if (d.valor > 0) {
-        var barra = svg("rect", { x: x, y: ms + altoUtil - alto, width: ancho, height: alto, rx: 4, fill: "#B8381A" }, g);
+        var barra = svg("rect", { x: x, y: ms + altoUtil - alto, width: ancho, height: alto, rx: 4, fill: "#E2600F" }, g);
         svg("title", {}, barra).textContent = largo.format(d.fecha) + ": " + d.valor + (d.valor === 1 ? " cotización" : " cotizaciones");
       }
       var rotulo = svg("text", { x: x + ancho / 2, y: H - 14, "text-anchor": "middle", "font-size": 11, fill: "#5E5A6B" }, g);
