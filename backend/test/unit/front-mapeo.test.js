@@ -245,3 +245,9 @@ test("foto procesada en el panel: reverso de la galería y geometría del recort
   assert.equal("otra" in p, false, "solo campos imagen*");
   assert.equal(M.productoDesdeApi(TERMO).imagenReverso, null);
 });
+
+test("sin galería de trabajos realizados en la API: fotos vacías y la portada cae a la vista previa", () => {
+  const p = M.productoDesdeApi(TERMO);
+  assert.deepEqual([...p.fotos], []);
+  assert.equal(p.descripcion, "Producto de demostración.");
+});
