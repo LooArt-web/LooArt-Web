@@ -425,7 +425,8 @@ window.LooArt.admin = (function () {
     cerrar.addEventListener("click", function () { mostrar(false); });
     cajon.addEventListener("click", function (ev) { if (ev.target === cajon) mostrar(false); });
     document.addEventListener("keydown", function (ev) {
-      if (cajon.hidden) return;
+      /* Un diálogo abierto (p. ej. "Mi contraseña") maneja sus propias teclas */
+      if (cajon.hidden || (ev.target.closest && ev.target.closest("dialog"))) return;
       if (ev.key === "Escape") mostrar(false);
       if (ev.key === "Tab") {
         var focos = panel.querySelectorAll("a, button");
