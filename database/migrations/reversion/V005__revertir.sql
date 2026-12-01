@@ -12,10 +12,14 @@ USE looart1;
 -- 0. Si hay datos que dependen de V005, error 1242 a propósito y nada cambia.
 --    (Mensaje: "Subquery returns more than 1 row" = quita antes las fotos de galería
 --    y cambia la maqueta 'botella'.)
-SELECT IF(EXISTS (SELECT 1 FROM productos WHERE maqueta = 'botella')
-          OR EXISTS (SELECT 1 FROM producto_archivo WHERE cara = 'galeria'),
-          (SELECT 1 UNION ALL SELECT 2),
-          0) AS hay_datos_de_v005;
+--    La subconsulta devuelve 1 fila (la constante) si no hay datos y más de una si
+--    los hay; no depende de que el motor evalúe solo una rama de un IF (TiDB evalúa
+--    las dos).
+SELECT (SELECT 1 FROM (
+          SELECT 1 AS x FROM productos WHERE maqueta = 'botella'
+          UNION ALL SELECT 1 FROM producto_archivo WHERE cara = 'galeria'
+          UNION ALL SELECT 1
+        ) AS v005) AS hay_datos_de_v005;
 
 -- 1. Segunda comprobación sin cambios: las reglas viejas, con otro nombre, contra los datos
 ALTER TABLE productos
