@@ -15,18 +15,15 @@ const SELECT_PRODUCTO = `
   SELECT p.id_producto AS id, p.nombre, p.descripcion, p.maqueta, p.recorte,
          c.id_categoria AS idCategoria, c.nombre AS nombreCategoria,
          a.ruta AS rutaPrincipal, a.texto_alternativo AS altPrincipal,
-         g.ruta AS rutaPortada
+         (SELECT g.ruta FROM producto_archivo g
+           WHERE g.id_producto = p.id_producto AND g.tipo = 'IMAGEN' AND g.cara = 'galeria'
+             AND g.activo = 1
+           ORDER BY g.orden LIMIT 1) AS rutaPortada
     FROM productos p
     JOIN categorias c ON c.id_categoria = p.id_categoria AND c.activa = 1
     LEFT JOIN producto_archivo a
            ON a.id_producto = p.id_producto AND a.tipo = 'IMAGEN' AND a.cara = 'frente'
           AND a.orden = 1 AND a.activo = 1
-    LEFT JOIN producto_archivo g
-           ON g.id_producto = p.id_producto AND g.tipo = 'IMAGEN' AND g.cara = 'galeria'
-          AND g.activo = 1
-          AND g.orden = (SELECT MIN(g2.orden) FROM producto_archivo g2
-                          WHERE g2.id_producto = p.id_producto AND g2.tipo = 'IMAGEN'
-                            AND g2.cara = 'galeria' AND g2.activo = 1)
    WHERE p.activo = 1`;
 
 export async function productosActivos(db, { categoria } = {}) {

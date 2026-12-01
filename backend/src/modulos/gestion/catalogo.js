@@ -437,31 +437,43 @@ export function crearGestionCatalogo({ db, almacen, reloj }) {
     return ficha(id);
   }
 
-  /** Agrega una foto al final de la galería. Si algo falla, no deja el archivo guardado. */
+  /**
+   * Agrega una foto al final de la galería. Igual que subirFoto: el archivo se
+   * guarda FUERA de la transacción (con ALMACEN=bd, guardar usa otra conexión
+   * del pool; hacerlo con el producto bloqueado podría agotar el pool). El
+   * límite se revisa antes (respuesta rápida, sin guardar nada) y otra vez con
+   * el producto bloqueado (la que vale). Si algo falla, se borra lo guardado.
+   */
   async function subirGaleria(idTexto, archivo) {
     const id = idValido(idTexto);
     if (!archivo) throw new ErrorApi(400, "DATOS_INVALIDOS", "Falta la imagen.");
     const tipo = detectarImagen(archivo.buffer);
     if (!tipo) throw new ErrorApi(415, "ARCHIVO_NO_PERMITIDO", "La foto debe ser JPG, PNG o WebP.");
+    const contar = async (cx, bloqueo = "") => {
+      const [[g]] = await cx.query(
+        `SELECT COUNT(*) AS n, MAX(orden) AS ultimo FROM producto_archivo
+          WHERE id_producto = ? AND tipo = 'IMAGEN' AND cara = 'galeria'${bloqueo}`,
+        [id]
+      );
+      if (g.n >= MAX_GALERIA) {
+        throw new ErrorApi(
+          409,
+          "LIMITE_GALERIA",
+          `La galería admite hasta ${MAX_GALERIA} fotos. Quita alguna para agregar otra.`
+        );
+      }
+      return g;
+    };
+    const [[existe]] = await db.query("SELECT 1 AS si FROM productos WHERE id_producto = ?", [id]);
+    if (!existe) throw noExiste();
+    await contar(db);
+
     const ruta = `productos/${id}/${randomBytes(12).toString("hex")}.${EXTENSION[tipo]}`;
-    let guardado = false;
+    await almacen.guardar(ruta, archivo.buffer, tipo);
     try {
       await conTransaccion(db, async (cx) => {
         await bloquear(cx, id);
-        const [[g]] = await cx.query(
-          `SELECT COUNT(*) AS n, MAX(orden) AS ultimo FROM producto_archivo
-            WHERE id_producto = ? AND tipo = 'IMAGEN' AND cara = 'galeria'`,
-          [id]
-        );
-        if (g.n >= MAX_GALERIA) {
-          throw new ErrorApi(
-            409,
-            "LIMITE_GALERIA",
-            `La galería admite hasta ${MAX_GALERIA} fotos. Quita alguna para agregar otra.`
-          );
-        }
-        await almacen.guardar(ruta, archivo.buffer, tipo);
-        guardado = true;
+        const g = await contar(cx, " FOR UPDATE");
         await cx.query(
           `INSERT INTO producto_archivo (id_producto, tipo, cara, ruta, nombre_original, tipo_mime, tamano_bytes, orden)
            VALUES (?, 'IMAGEN', 'galeria', ?, ?, ?, ?, ?)`,
@@ -476,7 +488,7 @@ export function crearGestionCatalogo({ db, almacen, reloj }) {
         );
       });
     } catch (e) {
-      if (guardado) await almacen.borrar(ruta).catch(() => {});
+      await almacen.borrar(ruta).catch(() => {});
       throw e;
     }
     return ficha(id);
