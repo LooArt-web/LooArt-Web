@@ -15,7 +15,7 @@ h1, h2, h3 {
   font-family: var(--font-display);
   font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 p { margin: 0; }
@@ -52,14 +52,16 @@ a { color: inherit; }
   padding: 0 var(--space-5);
   border: 0;
   border-radius: var(--radius-field);
-  background: var(--color-accent);
+  background: var(--degradado-marca);
   color: var(--color-surface);
-  font: 600 1rem var(--font-body);
+  font: 600 1rem var(--font-display);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s;
+  box-shadow: 0 6px 16px rgba(217, 81, 13, 0.28);
+  transition: filter 0.15s, box-shadow 0.15s, transform 0.15s;
 }
-.btn:hover { background: #9E2F15; }
+.btn:hover { filter: brightness(0.94); box-shadow: 0 8px 20px rgba(217, 81, 13, 0.34); }
+.btn:active { transform: translateY(1px); }
 
 /* Chips (filtros y accesos) */
 .chip {
@@ -81,7 +83,8 @@ a { color: inherit; }
 .chip--activo {
   background: var(--color-ink);
   border-color: var(--color-ink);
-  color: var(--color-surface);
+  color: var(--color-marca-claro);
+  font-weight: 600;
 }
 
 [hidden] { display: none !important; }
@@ -99,13 +102,19 @@ a { color: inherit; }
   letter-spacing: -0.02em;
   text-decoration: none;
 }
-.logo span { color: var(--color-accent); }
+.logo span { color: var(--color-marca); }
+/* Logo con ícono de paleta (menú, encabezado de producto y carrito) */
+.logo--marca { display: inline-flex; align-items: center; gap: 10px; color: var(--color-ink); }
+.logo__icono { width: 38px; height: 38px; flex: none; }
+.logo__texto { font: 800 1.5rem/1 var(--font-display); letter-spacing: -0.02em; color: inherit; }
+.logo__texto em { font-style: normal; color: var(--color-marca); }
 
 /* Botón secundario */
 .btn--secundario {
   background: var(--color-surface);
   color: var(--color-ink);
   border: 1.5px solid var(--color-ink);
+  box-shadow: none;
 }
 .btn--secundario:hover { background: var(--color-tint); }
 
@@ -138,13 +147,13 @@ legend { padding: 0; }
 
 .opcional { font-weight: 400; color: var(--color-muted); }
 .ayuda { color: var(--color-muted); font-size: 0.8125rem; }
-.error { color: #9E2F15; font-size: 0.875rem; font-weight: 500; }
+.error { color: #B3261E; font-size: 0.875rem; font-weight: 500; }
 
 /* Pasos del flujo (producto → cotización → folio) */
 .navegacion { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .progreso { display: flex; gap: 4px; }
 .progreso span { flex: 1; height: 5px; border-radius: 3px; background: var(--color-line); }
-.progreso .completo { background: var(--color-accent); }
+.progreso .completo { background: var(--degradado-marca); }
 
 /* Mensajes a pantalla completa (confirmación, vacío, no encontrado) */
 .aviso { display: grid; justify-items: start; gap: var(--space-3); max-width: 32rem; padding-block: var(--space-5); }

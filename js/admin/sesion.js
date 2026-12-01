@@ -258,49 +258,71 @@ window.LooArt.admin = (function () {
     return svg;
   }
 
-  function pintarCabecera(activo) {
-    var cab = document.getElementById("cabecera");
-    cab.className = "admin-lateral";
-    cab.textContent = "";
-    document.body.classList.add("admin-app");
+  /* SVG a partir de datos: [[etiqueta, atributos], ...] */
+  function svgDe(atributos, partes) {
+    var svg = document.createElementNS(SVG, "svg");
+    Object.keys(atributos).forEach(function (k) { svg.setAttribute(k, atributos[k]); });
+    partes.forEach(function (parte) {
+      var e = document.createElementNS(SVG, parte[0]);
+      Object.keys(parte[1]).forEach(function (k) { e.setAttribute(k, parte[1][k]); });
+      svg.appendChild(e);
+    });
+    return svg;
+  }
 
-    /* Logo construido con nodos, sin innerHTML */
+  /* Logo: paleta con pincel + "LooArt" + etiqueta "Admin" */
+  function crearLogo() {
     var logo = document.createElement("a");
-    logo.className = "logo";
+    logo.className = "logo logo--marca";
     logo.href = "dashboard.html";
-    var acento = document.createElement("span");
+    logo.setAttribute("aria-label", "LooArt Admin, ir al resumen");
+    logo.appendChild(svgDe({ class: "logo__icono", viewBox: "0 0 48 48", "aria-hidden": "true", focusable: "false" }, [
+      ["path", { d: "M23.5 4.5C12.7 4.5 4.5 12.8 4.5 23.2c0 10.2 7.8 18.3 17.4 18.3 2.6 0 4-1.6 4-3.5 0-2.3-1.9-2.9-1.9-5 0-1.9 1.5-3.3 3.6-3.3h4.6c5.6 0 9.8-4.3 9.8-9.8 0-8.6-8.2-15.4-18.5-15.4z", fill: "#F26B21" }],
+      ["circle", { cx: "13.5", cy: "22", r: "3.1", fill: "#16151E" }], ["circle", { cx: "17.5", cy: "13.2", r: "3", fill: "#16151E" }],
+      ["circle", { cx: "27", cy: "11", r: "3", fill: "#16151E" }], ["circle", { cx: "34.6", cy: "17.4", r: "2.7", fill: "#16151E" }],
+      ["path", { d: "M45 9.5 31.2 27.3", stroke: "#FFFFFF", "stroke-width": "3.6", "stroke-linecap": "round" }],
+      ["path", { d: "M30.3 26.4c-2.8-.5-5.2 1.4-5.6 4.3-.3 2.1-1.6 3.4-3.3 3.9 5 2 10.6-.2 11.5-5.4z", fill: "#FF9A4D" }]
+    ]));
+    var texto = document.createElement("strong");
+    texto.className = "logo__texto";
+    texto.appendChild(document.createTextNode("Loo"));
+    var acento = document.createElement("em");
     acento.textContent = "Art";
+    texto.appendChild(acento);
+    logo.appendChild(texto);
     var sufijo = document.createElement("small");
+    sufijo.className = "logo__admin";
     sufijo.textContent = "Admin";
-    logo.appendChild(document.createTextNode("Loo"));
-    logo.appendChild(acento);
-    logo.appendChild(document.createTextNode(" "));
     logo.appendChild(sufijo);
-    cab.appendChild(logo);
+    return logo;
+  }
 
-    var nav = document.createElement("nav");
-    nav.setAttribute("aria-label", "Secciones del panel");
+  /* Lista de secciones según el rol; `clase` distingue menú lateral / barra de abajo / panel ☰ */
+  function crearSecciones(activo, clase) {
     var ul = document.createElement("ul");
-    ul.className = "admin-nav";
+    ul.className = clase;
     SECCIONES.forEach(function (s) {
       if (!puede(s.id)) return;
       var li = document.createElement("li");
       if (s.exclusiva) li.className = "admin-nav__exclusiva";
       var a = document.createElement("a");
-      a.className = "chip" + (s.id === activo ? " chip--activo" : "");
+      a.className = "admin-enlace";
       a.href = s.id + ".html";
       a.appendChild(icono(s.id));
-      a.appendChild(document.createTextNode(s.nombre));
+      var nombre = document.createElement("span");
+      nombre.textContent = s.nombre;
+      a.appendChild(nombre);
       if (s.id === activo) a.setAttribute("aria-current", "page");
       li.appendChild(a);
       ul.appendChild(li);
     });
-    nav.appendChild(ul);
-    cab.appendChild(nav);
+    return ul;
+  }
 
+  /* Usuario + "Ver sitio" + "Cerrar sesión" */
+  function crearAcciones() {
     var acciones = document.createElement("div");
     acciones.className = "admin-acciones";
-
     var quien = document.createElement("p");
     quien.className = "admin-usuario";
     var nombre = document.createElement("strong");
@@ -309,7 +331,6 @@ window.LooArt.admin = (function () {
     etiquetaRol.textContent = actual && ROLES[actual.rol] ? ROLES[actual.rol].nombre : "";
     quien.appendChild(nombre);
     quien.appendChild(etiquetaRol);
-
     var sitio = document.createElement("a");
     sitio.className = "chip";
     sitio.href = "../index.html";
@@ -328,7 +349,91 @@ window.LooArt.admin = (function () {
     acciones.appendChild(sitio);
     acciones.appendChild(clave);
     acciones.appendChild(boton);
-    cab.appendChild(acciones);
+    return acciones;
+  }
+
+  function botonIcono(clase, etiqueta, d) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = clase;
+    b.setAttribute("aria-label", etiqueta);
+    b.appendChild(svgDe({ viewBox: "0 0 24 24", "aria-hidden": "true" },
+      [["path", { d: d, stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", fill: "none" }]]));
+    return b;
+  }
+
+  /*
+   * Menú del panel (mismo estilo que el sitio del cliente):
+   *  - Escritorio: menú lateral oscuro con logo, secciones y acciones.
+   *  - Celular: barra superior (☰ · logo · salir), barra de secciones abajo
+   *    y panel ☰ con secciones, usuario, "Ver sitio" y "Cerrar sesión".
+   */
+  function pintarCabecera(activo) {
+    var cab = document.getElementById("cabecera");
+    cab.className = "admin-lateral";
+    cab.textContent = "";
+    document.body.classList.add("admin-app");
+
+    var abrir = botonIcono("admin-lateral__hamburguesa", "Abrir menú", "M4 6.5h16M4 12h16M4 17.5h16");
+    abrir.setAttribute("aria-expanded", "false");
+    abrir.setAttribute("aria-controls", "cajon-admin");
+    cab.appendChild(abrir);
+    cab.appendChild(crearLogo());
+
+    var salirRapido = botonIcono("admin-lateral__salir", "Cerrar sesión", "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10");
+    salirRapido.addEventListener("click", salir);
+    cab.appendChild(salirRapido);
+
+    var nav = document.createElement("nav");
+    nav.className = "admin-lateral__nav";
+    nav.setAttribute("aria-label", "Secciones del panel");
+    nav.appendChild(crearSecciones(activo, "admin-nav"));
+    cab.appendChild(nav);
+    cab.appendChild(crearAcciones());
+
+    /* Panel ☰ del celular */
+    var cajon = document.createElement("div");
+    cajon.className = "cajon cajon--admin";
+    cajon.id = "cajon-admin";
+    cajon.hidden = true;
+    var panel = document.createElement("div");
+    panel.className = "cajon__panel";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", "Menú del panel");
+    var cabCajon = document.createElement("div");
+    cabCajon.className = "cajon__cabecera";
+    cabCajon.appendChild(crearLogo());
+    var cerrar = botonIcono("cajon__cerrar", "Cerrar menú", "M6 6l12 12M18 6 6 18");
+    cabCajon.appendChild(cerrar);
+    panel.appendChild(cabCajon);
+    var navCajon = document.createElement("nav");
+    navCajon.setAttribute("aria-label", "Secciones");
+    navCajon.appendChild(crearSecciones(activo, "cajon__nav"));
+    panel.appendChild(navCajon);
+    panel.appendChild(crearAcciones());
+    cajon.appendChild(panel);
+    cab.appendChild(cajon);
+
+    function mostrar(si) {
+      cajon.hidden = !si;
+      abrir.setAttribute("aria-expanded", String(si));
+      document.body.classList.toggle("sin-scroll", si);
+      if (si) cerrar.focus(); else abrir.focus();
+    }
+    abrir.addEventListener("click", function () { mostrar(true); });
+    cerrar.addEventListener("click", function () { mostrar(false); });
+    cajon.addEventListener("click", function (ev) { if (ev.target === cajon) mostrar(false); });
+    document.addEventListener("keydown", function (ev) {
+      if (cajon.hidden) return;
+      if (ev.key === "Escape") mostrar(false);
+      if (ev.key === "Tab") {
+        var focos = panel.querySelectorAll("a, button");
+        var primero = focos[0], ultimo = focos[focos.length - 1];
+        if (ev.shiftKey && document.activeElement === primero) { ev.preventDefault(); ultimo.focus(); }
+        else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primero.focus(); }
+      }
+    });
   }
 
   return {
