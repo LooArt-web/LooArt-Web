@@ -211,3 +211,12 @@ body.acceso-app {
 @media (prefers-reduced-motion: reduce) {
   .cajon--admin:not([hidden]), .cajon--admin .cajon__panel { animation: none; }
 }
+
+/* Galería de trabajos realizados en la ficha del producto (V005) */
+.galeria-admin { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.galeria-admin:empty { display: none; }
+.galeria-admin__foto { position: relative; display: grid; gap: 6px; justify-items: stretch; }
+.galeria-admin__foto img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: #f3eee8; }
+.galeria-admin__foto .etiqueta-chica { position: absolute; top: 6px; left: 6px; margin: 0; }
+.galeria-admin__foto .chip { justify-content: center; }
+.btn--deshabilitado { opacity: 0.5; pointer-events: none; }

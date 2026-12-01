@@ -10,6 +10,10 @@ window.LooArt.admin.alEntrar("productos", function () {
 
   var LIBRE = "Otra (libre)";
   var MAX_LADO_FOTO = 800;
+  /* Galería de trabajos realizados (V005): fotos reales, más grandes que la base de la vista previa */
+  var MAX_LADO_GALERIA = 1600;
+  var MAX_GALERIA = 12;
+  var subiendoGaleria = false;
 
   /* Geometría de la foto recortada que se guarda en la ficha (sin las fotos) */
   var CAMPOS_RECORTE = ["imagenRecortada", "imagenZona", "imagenZonaCaja", "imagenBorde", "imagenCara",
@@ -61,9 +65,16 @@ window.LooArt.admin.alEntrar("productos", function () {
       imagen: f.foto && f.foto.frente ? f.foto.frente.url : null,
       imagenReverso: f.foto && f.foto.reverso ? f.foto.reverso.url : null
     };
+    asignarGaleria(p, f);
     var r = f.recorte && typeof f.recorte === "object" ? f.recorte : {};
     CAMPOS_RECORTE.forEach(function (k) { if (r[k] !== undefined) p[k] = r[k]; });
     return p;
+  }
+
+  /* Fotos de trabajos realizados de la ficha: la primera es la portada */
+  function asignarGaleria(p, f) {
+    p.galeria = (f.galeria || []).map(function (g) { return { id: g.id, url: g.url }; });
+    p.fotos = p.galeria.map(function (g) { return g.url; });
   }
 
   function importe(n) { return (Math.round(n * 100) / 100).toFixed(2); }
@@ -152,11 +163,12 @@ window.LooArt.admin.alEntrar("productos", function () {
       var li = crear("li", "producto-fila" + (p.visible === false ? " producto-fila--oculto" : ""));
 
       var cajaFoto = crear("div", "producto-fila__foto");
-      var portada = !p.imagen && p.fotos && p.fotos[0] ? datos.vistaPrevia.urlImagenSegura(p.fotos[0]) : null;
+      /* Portada: la primera foto de trabajos realizados, igual que en el catálogo */
+      var portada = p.fotos && p.fotos[0] ? datos.vistaPrevia.urlImagenSegura(p.fotos[0]) : null;
       if (portada) {
         var img = document.createElement("img");
-        /* Rutas relativas del sitio: el panel está en /admin/ */
-        img.src = /^(data:|https:)/i.test(portada) ? portada : "../" + portada;
+        /* Rutas relativas del sitio: el panel está en /admin/ (las de la API ya empiezan con /) */
+        img.src = /^(data:|https:|\/)/i.test(portada) ? portada : "../" + portada;
         img.alt = "";
         img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:10px";
         cajaFoto.appendChild(img);
@@ -372,12 +384,15 @@ window.LooArt.admin.alEntrar("productos", function () {
     $("foto-reverso").value = "";
     $("estado-foto").textContent = "";
     pintarFoto();
+    $("estado-galeria").textContent = "";
+    pintarGaleria();
 
     ventana.showModal();
     $("nombre").focus();
   }
 
-  function reducirImagen(archivo) {
+  function reducirImagen(archivo, maxLado, calidad) {
+    maxLado = maxLado || MAX_LADO_FOTO;
     return new Promise(function (resolver, rechazar) {
       var lector = new FileReader();
       lector.onerror = function () { rechazar(new Error("lectura")); };
@@ -385,7 +400,7 @@ window.LooArt.admin.alEntrar("productos", function () {
         var img = new Image();
         img.onerror = function () { rechazar(new Error("imagen")); };
         img.onload = function () {
-          var escala = Math.min(1, MAX_LADO_FOTO / Math.max(img.width, img.height));
+          var escala = Math.min(1, maxLado / Math.max(img.width, img.height));
           var lienzo = document.createElement("canvas");
           lienzo.width = Math.max(1, Math.round(img.width * escala));
           lienzo.height = Math.max(1, Math.round(img.height * escala));
@@ -393,7 +408,7 @@ window.LooArt.admin.alEntrar("productos", function () {
           ctx.fillStyle = "#fff"; /* evita fondo negro en PNG con transparencia */
           ctx.fillRect(0, 0, lienzo.width, lienzo.height);
           ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
-          resolver(lienzo.toDataURL("image/jpeg", 0.8));
+          resolver(lienzo.toDataURL("image/jpeg", calidad || 0.8));
         };
         img.src = lector.result;
       };
@@ -672,6 +687,107 @@ window.LooArt.admin.alEntrar("productos", function () {
         mostrarError("guardar", "No se pudo guardar: " + error.message);
       }
     }).then(function () { boton.disabled = false; });
+  });
+
+  /* ---------- Galería de trabajos realizados ---------- */
+  /* Cada foto se sube o se quita al momento (no espera a "Guardar producto") */
+  function productoEnEdicion() { return editando >= 0 ? productos[editando] : null; }
+
+  function pintarGaleria() {
+    var p = productoEnEdicion();
+    var ul = $("galeria-admin");
+    ul.textContent = "";
+    var guardado = !!(p && p.id);
+    var lista = guardado ? p.galeria || [] : [];
+    var lleno = lista.length >= MAX_GALERIA;
+    $("galeria-archivos").disabled = !guardado || subiendoGaleria || lleno;
+    $("agregar-galeria").setAttribute("aria-disabled", String($("galeria-archivos").disabled));
+    $("agregar-galeria").classList.toggle("btn--deshabilitado", $("galeria-archivos").disabled);
+    if (!guardado) {
+      $("estado-galeria").textContent = "Guarda el producto primero; después podrás agregar sus fotos.";
+      return;
+    }
+    lista.forEach(function (g, i) {
+      var li = crear("li", "galeria-admin__foto");
+      var img = document.createElement("img");
+      img.src = g.url;
+      img.alt = "Foto " + (i + 1) + " de trabajos realizados de " + p.nombre;
+      img.loading = "lazy";
+      li.appendChild(img);
+      if (i === 0) li.appendChild(crear("span", "etiqueta-chica", "Portada"));
+      var quitar = crear("button", "chip", "Quitar");
+      quitar.type = "button";
+      quitar.disabled = subiendoGaleria;
+      quitar.setAttribute("aria-label", "Quitar la foto " + (i + 1));
+      quitar.addEventListener("click", function () { quitarDeGaleria(p, g, i); });
+      li.appendChild(quitar);
+      ul.appendChild(li);
+    });
+    if (lleno && !subiendoGaleria) {
+      $("estado-galeria").textContent = "Ya hay " + MAX_GALERIA + " fotos: quita alguna para agregar otra.";
+    }
+  }
+
+  function quitarDeGaleria(p, g, i) {
+    if (!window.confirm("¿Quitar la foto " + (i + 1) + " de " + p.nombre + "? Se borra del catálogo al momento.")) return;
+    subiendoGaleria = true;
+    pintarGaleria();
+    admin.pedir("/productos/" + p.id + "/galeria/" + g.id, { metodo: "DELETE" }).then(function (ficha) {
+      asignarGaleria(p, ficha);
+      $("estado-galeria").textContent = "Quitamos la foto " + (i + 1) + ".";
+    }, function (error) {
+      $("estado-galeria").textContent = "No pudimos quitar la foto: " + error.message;
+    }).then(function () {
+      subiendoGaleria = false;
+      pintarGaleria();
+      pintarLista();
+      var botones = $("galeria-admin").querySelectorAll("button");
+      (botones[Math.min(i, botones.length - 1)] || $("galeria-archivos")).focus();
+    });
+  }
+
+  $("galeria-archivos").addEventListener("change", function () {
+    var p = productoEnEdicion();
+    var archivos = Array.prototype.slice.call(this.files || []);
+    this.value = "";
+    if (!p || !p.id || !archivos.length) return;
+    var libres = MAX_GALERIA - (p.galeria || []).length;
+    var sobran = Math.max(0, archivos.length - libres);
+    archivos = archivos.slice(0, Math.max(0, libres));
+    if (!archivos.length) { pintarGaleria(); return; }
+
+    subiendoGaleria = true;
+    pintarGaleria();
+    var subidas = 0;
+    var fallos = [];
+    /* Una por una y sin reintentos: si una falla, se avisa y se sigue con la siguiente */
+    archivos.reduce(function (cadena, archivo, i) {
+      return cadena.then(function () {
+        $("estado-galeria").textContent = "Subiendo " + (i + 1) + " de " + archivos.length + "…";
+        return reducirImagen(archivo, MAX_LADO_GALERIA, 0.85).then(function (data) {
+          var forma = new FormData();
+          forma.append("archivo", archivoDeDataUrl(data));
+          return admin.pedir("/productos/" + p.id + "/galeria", { metodo: "POST", forma: forma });
+        }).then(function (ficha) {
+          asignarGaleria(p, ficha);
+          subidas++;
+          pintarGaleria();
+        }, function (error) {
+          var m = error && (error.message === "imagen" || error.message === "lectura")
+            ? "no se pudo leer la imagen"
+            : (error && error.message) || "error";
+          fallos.push("“" + archivo.name + "” (" + m + ")");
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      subiendoGaleria = false;
+      var texto = subidas === 1 ? "Agregamos 1 foto." : "Agregamos " + subidas + " fotos.";
+      if (fallos.length) texto += " No se pudieron subir: " + fallos.join(", ") + ".";
+      if (sobran) texto += " " + sobran + (sobran === 1 ? " foto quedó" : " fotos quedaron") + " fuera: el máximo es " + MAX_GALERIA + ".";
+      pintarGaleria();
+      $("estado-galeria").textContent = texto;
+      pintarLista();
+    });
   });
 
   /* ---------- Temáticas ---------- */
