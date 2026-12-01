@@ -14,6 +14,13 @@ MySQL 8.0.16 o superior · InnoDB · utf8mb4. La V2 se probó en MySQL 8.0.46.
 | `migrations/V003__almacen_objeto.sql` | **PROPUESTO / TEMPORAL.** Archivos guardados en la BD mientras no haya R2 (ADR-002) |
 | `tests/V003__pruebas_restricciones.sql` | 6 pruebas de las restricciones de V003 |
 | `migrations/reversion/V003__revertir.sql` | Borra el almacén de archivos (después de copiarlos a R2) |
+| `migrations/V004__sesiones.sql` | Sesiones del panel y cambio obligatorio de contraseña |
+| `tests/V004__pruebas_restricciones.sql` | 5 pruebas de las restricciones de V004 |
+| `migrations/reversion/V004__revertir.sql` | Quita las sesiones (cierra todas) |
+| `migrations/V005__galeria_y_botella.sql` | Galería de trabajos realizados (`producto_archivo.cara = 'galeria'`) y maqueta `botella` |
+| `tests/V005__pruebas_restricciones.sql` | 4 pruebas de las restricciones de V005 |
+| `migrations/reversion/V005__revertir.sql` | Vuelve a las reglas de V002; **se niega** si hay fotos de galería o productos `botella` |
+| `semillas/catalogo-luis/` | Catálogo real (11 productos, precios del negocio) y sus 31 fotos; lo carga `npm run catalogo:cargar` |
 | `docs/documentacion_datos.md` | Reglas de negocio, estados, diccionario de datos y trazabilidad |
 | `docs/diagramas/` | Diagramas 01–09 en PNG (se suben aparte) |
 | `historico/LooartBaseDeDatos_dump_2026-11-25.sql` | Dump original de David (25-nov). Solo es referencia; **no ejecutar** |
@@ -31,6 +38,8 @@ En una base vacía (la migración **borra y crea** todas las tablas):
 mysql -u root -p < migrations/V001__esquema_inicial.sql
 mysql -u root -p < migrations/V002__catalogo_y_personalizacion.sql
 mysql -u root -p < migrations/V003__almacen_objeto.sql
+mysql -u root -p < migrations/V004__sesiones.sql
+mysql -u root -p < migrations/V005__galeria_y_botella.sql
 ```
 
 En un servidor que ya tiene datos (Render + TiDB) **no** se corren a mano: se usa `cd backend && npm run migrar`, que aplica solo las pendientes y nunca vuelve a correr V001.
@@ -41,6 +50,8 @@ En un servidor que ya tiene datos (Render + TiDB) **no** se corren a mano: se us
 mysql -u root -p --force -e "source tests/V001__pruebas_restricciones.sql" looart1   # 22 errores
 mysql -u root -p --force -e "source tests/V002__pruebas_restricciones.sql" looart1   # 8 errores
 mysql -u root -p --force -e "source tests/V003__pruebas_restricciones.sql" looart1   # 6 errores
+mysql -u root -p --force -e "source tests/V004__pruebas_restricciones.sql" looart1   # 5 errores
+mysql -u root -p --force -e "source tests/V005__pruebas_restricciones.sql" looart1   # 4 errores
 ```
 
 En MySQL Workbench activa *Query > Continue on SQL Script Error*.

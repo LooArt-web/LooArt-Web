@@ -359,6 +359,13 @@ Compatibilidad con TiDB (ADR-002): cada `ALTER TABLE` agrega la columna y, en ot
 
 Solo `productos/` y `tematicas/` se sirven en público (`GET /api/archivos/...`); las imágenes de referencia y los PDF son privados. Pruebas: `tests/V003__pruebas_restricciones.sql` (6 errores esperados). Reversión: `migrations/reversion/V003__revertir.sql`.
 
+## Cambios de V005 (galería y botella)
+
+- `productos.maqueta` acepta además `botella`: el termo recto con tapa de rosca. `termo` es el termo tipo vaso (cónico).
+- `producto_archivo.cara` acepta además `galeria`: fotos de **trabajos realizados**, que se muestran en la tarjeta del catálogo (la de menor `orden` es la portada) y en la galería del producto. Son distintas de `frente` y `reverso`, que son la base de la vista previa personalizable.
+- La UNIQUE `(id_producto, tipo, orden)` es compartida por todas las caras: frente = 1, reverso = 2 y la galería empieza en 3 (`CHECK cara <> 'galeria' OR orden >= 3`). El back-end limita la galería a 12 fotos por producto.
+- Solo amplía valores permitidos; ninguna fila existente deja de ser válida. Pruebas: `tests/V005__pruebas_restricciones.sql` (4 errores esperados). Reversión: `migrations/reversion/V005__revertir.sql`, que primero comprueba con las reglas viejas y se detiene, sin cambiar nada, si hay datos que dependen de V005.
+
 ## Matriz de trazabilidad
 
 Los 19 requisitos funcionales tienen caso de uso y soporte en datos; 3 dependen de decisiones abiertas. De los 7 no funcionales, 4 tienen soporte en la base de datos, 1 no la toca y 2 están pendientes. Los números de diagrama corresponden a los PNG 01–08.
